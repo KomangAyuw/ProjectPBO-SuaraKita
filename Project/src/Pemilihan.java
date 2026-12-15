@@ -46,7 +46,7 @@ public class Pemilihan {
     public Pemilihan() {
         this.modeStatus = Mode.OTOMATIS;
         this.status = Status.BELUM_DIMULAI;
-        this.durasiMemilih = 300;       // 5 menit
+        this.durasiMemilih = 300;
         this.maksPercobaan = 3;
         this.hasilDirilis = false;
     }
