@@ -4,7 +4,6 @@ public class Kandidat {
     private int idPemilihan;
     private int nomorUrut;
     private String namaKetua;
-    private String namaWakil;
     private String visi;
     private String misi;
     private String rekapKerjaNyata;
@@ -13,11 +12,10 @@ public class Kandidat {
 
     public Kandidat() {}
 
-    public Kandidat(int nomorUrut, String namaKetua, String namaWakil,
-                    String visi, String misi, String rekapKerjaNyata) {
+    public Kandidat(int nomorUrut, String namaKetua, String visi, 
+                    String misi, String rekapKerjaNyata) {
         setNomorUrut(nomorUrut);
         setNamaKetua(namaKetua);
-        setNamaWakil(namaWakil);
         setVisi(visi);
         setMisi(misi);
         setRekapKerjaNyata(rekapKerjaNyata);
@@ -25,9 +23,9 @@ public class Kandidat {
     }
 
     public Kandidat(int idKandidat, int idPemilihan, int nomorUrut,
-                    String namaKetua, String namaWakil, String visi,
-                    String misi, String rekapKerjaNyata, String fotoPath, int jumlahSuara) {
-        this(nomorUrut, namaKetua, namaWakil, visi, misi, rekapKerjaNyata);
+                    String namaKetua, String visi, String misi, 
+                    String rekapKerjaNyata, String fotoPath, int jumlahSuara) {
+        this(nomorUrut, namaKetua, visi, misi, rekapKerjaNyata);
         setIdKandidat(idKandidat);
         setIdPemilihan(idPemilihan);
         setFotoPath(fotoPath);
@@ -82,18 +80,6 @@ public class Kandidat {
         }
     }
 
-    public String getNamaWakil() {
-        return namaWakil;
-    }
-
-    public void setNamaWakil(String namaWakil) {
-        if (namaWakil != null && !namaWakil.trim().isEmpty()) {
-            this.namaWakil = namaWakil.trim();
-        } else {
-            System.out.println("Nama wakil calon tidak boleh kosong!");
-        }
-    }
-
     public String getVisi() {
         return visi;
     }
@@ -138,10 +124,6 @@ public class Kandidat {
         }
     }
 
-    public String getNamaPasangan() {
-        return namaKetua + " & " + namaWakil;
-    }
-
     public void tambahSuara() {
         this.jumlahSuara++;
     }
@@ -149,12 +131,12 @@ public class Kandidat {
     public String getRingkasanProfil() {
         return String.format(
                 "Paslon %02d: %s%nVisi: %s%nMisi: %s%nRekap Kerja Nyata: %s",
-                nomorUrut, getNamaPasangan(), visi, misi, rekapKerjaNyata
+                nomorUrut, getNamaKetua(), visi, misi, rekapKerjaNyata
         );
     }
 
     @Override
     public String toString() {
-        return String.format("Paslon %02d - %s", nomorUrut, getNamaPasangan());
+        return String.format("Paslon %02d - %s", nomorUrut, getNamaKetua());
     }
 }
