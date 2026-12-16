@@ -7,6 +7,11 @@ public class ProfilKandidatFrame extends JFrame {
 
     private List<Kandidat> daftarKandidat;
     private JPanel panelKartu;
+    private Runnable aksiMulai;
+
+    public void setAksiMulai(Runnable aksiMulai) {
+        this.aksiMulai = aksiMulai;
+    }
 
     public ProfilKandidatFrame(List<Kandidat> daftarKandidat) {
         if (daftarKandidat != null) {
@@ -22,11 +27,11 @@ public class ProfilKandidatFrame extends JFrame {
         setLayout(new BorderLayout());
         getContentPane().setBackground(Theme.WARNA_LATAR);
 
-        add(buatKontenDaftarPaslon(), BorderLayout.CENTER);
+        add(buatKontenDaftarKandidat(), BorderLayout.CENTER);
         add(buatFooter(), BorderLayout.SOUTH);
     }
 
-    private JPanel buatKontenDaftarPaslon() {
+    private JPanel buatKontenDaftarKandidat() {
         JPanel konten = new JPanel(new BorderLayout(0, 20));
         konten.setBackground(Theme.WARNA_LATAR);
         konten.setBorder(BorderFactory.createEmptyBorder(24, 32, 16, 32));
@@ -35,8 +40,8 @@ public class ProfilKandidatFrame extends JFrame {
         panelJudul.setLayout(new BoxLayout(panelJudul, BoxLayout.Y_AXIS));
         panelJudul.setBackground(Theme.WARNA_LATAR);
 
-        JLabel lblJudul = Theme.judul("Kenali Paslonmu");
-        JLabel lblSub = Theme.subjudul("Tinjau visi dan misi setiap pasangan calon sebelum memulai sesi pemilihan.");
+        JLabel lblJudul = Theme.judul("Kenali Kandidatmu");
+        JLabel lblSub = Theme.subjudul("Tinjau visi dan misi setiap calon ketua sebelum memulai sesi pemilihan.");
 
         panelJudul.add(lblJudul);
         panelJudul.add(Box.createVerticalStrut(4));
@@ -72,7 +77,7 @@ public class ProfilKandidatFrame extends JFrame {
         areaFoto.setMaximumSize(new Dimension(Integer.MAX_VALUE, 140));
         areaFoto.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel lblFoto = Theme.desc("Foto Paslon " + String.format("%02d", kandidat.getNomorUrut()));
+        JLabel lblFoto = Theme.desc("Foto Kandidat " + String.format("%02d", kandidat.getNomorUrut()));
         lblFoto.setHorizontalAlignment(SwingConstants.CENTER);
         areaFoto.add(lblFoto, BorderLayout.CENTER);
 
@@ -98,6 +103,13 @@ public class ProfilKandidatFrame extends JFrame {
         kartu.add(lblVisi);
         kartu.add(Box.createVerticalGlue());
         kartu.add(Box.createVerticalStrut(12));
+        btnDetail.addActionListener(e -> {
+            JTextArea detail = new JTextArea(kandidat.getRingkasanProfil(), 10, 40);
+            detail.setEditable(false);
+            detail.setLineWrap(true);
+            detail.setWrapStyleWord(true);
+            JOptionPane.showMessageDialog(this, new JScrollPane(detail), "Profil Kandidat", JOptionPane.INFORMATION_MESSAGE);
+        });
         kartu.add(btnDetail);
 
         return kartu;
@@ -126,6 +138,8 @@ public class ProfilKandidatFrame extends JFrame {
         btnMulai.setFocusPainted(false);
         btnMulai.setPreferredSize(new Dimension(190, 40));
 
+        btnKembali.addActionListener(e -> dispose());
+        btnMulai.addActionListener(e -> { if (aksiMulai != null) aksiMulai.run(); });
         panelTombol.add(btnKembali);
         panelTombol.add(btnMulai);
 

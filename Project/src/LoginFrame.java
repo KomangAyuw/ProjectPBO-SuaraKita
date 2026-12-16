@@ -9,7 +9,7 @@ public class LoginFrame extends JFrame {
     private PemilihanService pemilihanService;
     private int idPemilihan;
 
-    private boolean modePanitia = false;
+    private boolean modeAdmin = false;
     private Consumer<Pengguna> aksiLoginBerhasil;
     private Runnable aksiKembali;
     
@@ -19,7 +19,11 @@ public class LoginFrame extends JFrame {
     private JLabel lblIsianKunci;
     private JLabel lblPesan;
     private JTextField fieldId;
+    private JTextField fieldNra;
     private JPasswordField fieldKunci;
+    private JPanel panelInputKunci;
+    private JToggleButton btnLihat;
+    private char echoAwal;
     private JButton btnLupa;
     private JButton btnGantiMode;
 
@@ -157,9 +161,13 @@ public class LoginFrame extends JFrame {
         lblIsianKunci = Theme.label("NRA", Theme.FONT_DESC, Theme.WARNA_TEKS);
         fieldKunci = new JPasswordField();
         fieldKunci.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 4));
-        final char echoAwal = fieldKunci.getEchoChar();
+        echoAwal = fieldKunci.getEchoChar();
+        fieldNra = new JTextField();
+        fieldNra.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 4));
+        fieldNra.setFont(Theme.FONT_SUBJUDUL);
+        fieldKunci.setFont(Theme.FONT_SUBJUDUL);
 
-        JToggleButton btnLihat = new JToggleButton("Lihat");
+        btnLihat = new JToggleButton("Lihat");
         btnLihat.setFont(Theme.FONT_DESC);
         btnLihat.setForeground(Theme.ABU);
         btnLihat.setBorderPainted(false);
@@ -175,7 +183,11 @@ public class LoginFrame extends JFrame {
         JPanel panelKunci = new JPanel(new BorderLayout());
         panelKunci.setBackground(Color.WHITE);
         panelKunci.setBorder(BorderFactory.createLineBorder(Theme.WARNA_GARIS, 1));
-        panelKunci.add(fieldKunci, BorderLayout.CENTER);
+        panelInputKunci = new JPanel(new CardLayout());
+        panelInputKunci.add(fieldNra, "NRA");
+        panelInputKunci.add(fieldKunci, "PASSWORD");
+        panelKunci.add(panelInputKunci, BorderLayout.CENTER);
+        btnLihat.setVisible(false);
         panelKunci.add(btnLihat, BorderLayout.EAST);
         panelKunci.setPreferredSize(new Dimension(100, 38));
         panelKunci.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
@@ -192,8 +204,8 @@ public class LoginFrame extends JFrame {
         btnMasuk.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
         btnMasuk.setPreferredSize(new Dimension(100, 40));
 
-        btnLupa = tombolTautan("Lupa NRA? Hubungi panitia", 12);
-        btnGantiMode = tombolTautan("Masuk sebagai panitia (username & password)", 12);
+        btnLupa = tombolTautan("Lupa NRA? Cek disini!", 12);
+        btnGantiMode = tombolTautan("Masuk sebagai admin (username & password)", 12);
         btnGantiMode.setForeground(Theme.ABU);
 
         JSeparator garis = new JSeparator();
@@ -232,26 +244,45 @@ public class LoginFrame extends JFrame {
 
         // event
         btnMasuk.addActionListener(e -> prosesLogin());
-        fieldId.addActionListener(e -> fieldKunci.requestFocusInWindow());   // Enter pindah ke kolom berikut
+        fieldId.addActionListener(e -> {
+            if (modeAdmin) fieldKunci.requestFocusInWindow();
+            else fieldNra.requestFocusInWindow();
+        });   // Enter pindah ke kolom berikut
+        fieldNra.addActionListener(e -> prosesLogin());
         fieldKunci.addActionListener(e -> prosesLogin());                    // Enter di kolom terakhir = Masuk
-        btnGantiMode.addActionListener(e -> aturMode(!modePanitia));
-        btnLupa.addActionListener(e -> JOptionPane.showMessageDialog(this,
-                "Hubungi panitia untuk mengetahui NRA Anda.", "Lupa NRA", JOptionPane.INFORMATION_MESSAGE));
+        btnGantiMode.addActionListener(e -> aturMode(!modeAdmin));
+        btnLupa.addActionListener(e -> {
+            try {
+                Desktop.getDesktop().browse(
+                    new java.net.URI(
+                        "https://docs.google.com/spreadsheets/d/16vBHtpQRs9e7Hvt4MN-ztosDPLutGzlC/edit"
+                    )
+                );
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Gagal membuka spreadsheet.",
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE
+                );
+            }
+        });
 
         return kartu;
     }
     // logika login
     private void prosesLogin() {
         String id = fieldId.getText().trim();
-        String kunci = new String(fieldKunci.getPassword());
+        String kunci = modeAdmin ? new String(fieldKunci.getPassword())
+                                 : fieldNra.getText().trim();
 
         if (id.isEmpty() || kunci.trim().isEmpty()) {
-            lblPesan.setText(modePanitia ? "Username dan password wajib diisi."
+            lblPesan.setText(modeAdmin ? "Username dan password wajib diisi."
                                          : "NIM dan NRA wajib diisi.");
             return;
         }
 
-        if (modePanitia) {
+        if (modeAdmin) {
             Admin admin = authService.loginAdmin(id, kunci);
             if (admin == null) {
                 lblPesan.setText("Username atau password salah.");
@@ -264,32 +295,8 @@ public class LoginFrame extends JFrame {
                 lblPesan.setText("NIM atau NRA tidak cocok, atau akun tidak berhak memilih.");
                 return;
             }
-            String masalah = cekSyaratAnggota(anggota);
-            if (masalah != null) {
-                authService.logout();
-                lblPesan.setText(masalah);
-                return;
-            }
             loginBerhasil(anggota);
         }
-    }
-
-    // Syarat anggota: pemilihan sedang dibuka dan anggota belum memilih. Null = lolos.
-    private String cekSyaratAnggota(Anggota anggota) {
-        Pemilihan.Status status = pemilihanService.getStatus(idPemilihan);
-        if (status == null) {
-            return "Pemilihan tidak ditemukan.";
-        }
-        if (status == Pemilihan.Status.BELUM_DIMULAI) {
-            return "Pemilihan belum dimulai.";
-        }
-        if (status == Pemilihan.Status.DITUTUP) {
-            return "Pemilihan sudah ditutup.";
-        }
-        if (anggota.isSudahMemilih()) {
-            return "Anda sudah menggunakan hak pilih.";
-        }
-        return null;
     }
 
     private void loginBerhasil(Pengguna pengguna) {
@@ -302,11 +309,11 @@ public class LoginFrame extends JFrame {
         }
     }
 
-    private void aturMode(boolean panitia) {
-        this.modePanitia = panitia;
-        if (panitia) {
-            lblJudulForm.setText("Masuk sebagai panitia");
-            lblSubForm.setText("Masukkan username dan password panitia.");
+    private void aturMode(boolean admin) {
+        this.modeAdmin = admin;
+        if (admin) {
+            lblJudulForm.setText("Masuk sebagai admin");
+            lblSubForm.setText("Masukkan username dan password admin.");
             lblIsianId.setText("Username");
             lblIsianKunci.setText("Password");
             btnGantiMode.setText("Masuk sebagai anggota (NIM & NRA)");
@@ -315,9 +322,15 @@ public class LoginFrame extends JFrame {
             lblSubForm.setText("Masukkan NIM dan kode NRA yang terdaftar.");
             lblIsianId.setText("NIM");
             lblIsianKunci.setText("NRA");
-            btnGantiMode.setText("Masuk sebagai panitia (username & password)");
+            btnGantiMode.setText("Masuk sebagai admin (username & password)");
         }
-        btnLupa.setVisible(!panitia);
+        ((CardLayout) panelInputKunci.getLayout()).show(panelInputKunci,
+                admin ? "PASSWORD" : "NRA");
+        btnLihat.setVisible(admin);
+        btnLihat.setSelected(false);
+        btnLihat.setText("Lihat");
+        fieldKunci.setEchoChar(echoAwal);
+        btnLupa.setVisible(!admin);
         kosongkanIsian();
         lblPesan.setText(" ");
         fieldId.requestFocusInWindow();
@@ -326,6 +339,7 @@ public class LoginFrame extends JFrame {
     private void kosongkanIsian() {
         fieldId.setText("");
         fieldKunci.setText("");
+        fieldNra.setText("");
     }
     // tampilan tambahan
     private void aturGayaIsian(JTextField field) {
