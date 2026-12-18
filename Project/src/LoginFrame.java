@@ -278,7 +278,7 @@ public class LoginFrame extends JFrame {
 
         if (id.isEmpty() || kunci.trim().isEmpty()) {
             lblPesan.setText(modeAdmin ? "Username dan password wajib diisi."
-                                         : "NIM dan NRA wajib diisi.");
+                                         : "NRA dan Kode wajib diisi.");
             return;
         }
 
@@ -292,7 +292,7 @@ public class LoginFrame extends JFrame {
         } else {
             Anggota anggota = authService.loginAnggota(id, kunci);
             if (anggota == null) {
-                lblPesan.setText("NIM atau NRA tidak cocok, atau akun tidak berhak memilih.");
+                lblPesan.setText("NRA tidak cocok, atau akun tidak berhak memilih.");
                 return;
             }
             loginBerhasil(anggota);
@@ -316,16 +316,16 @@ public class LoginFrame extends JFrame {
             lblSubForm.setText("Masukkan username dan password admin.");
             lblIsianId.setText("Username");
             lblIsianKunci.setText("Password");
-            btnGantiMode.setText("Masuk sebagai anggota (NIM & NRA)");
+            btnGantiMode.setText("Masuk sebagai anggota (NRA & Kode)");
         } else {
             lblJudulForm.setText("Masuk untuk memilih");
-            lblSubForm.setText("Masukkan NIM dan kode NRA yang terdaftar.");
-            lblIsianId.setText("NIM");
-            lblIsianKunci.setText("NRA");
+            lblSubForm.setText("Masukkan NRA yang terdaftar dan Kode memilih dari Admin.");
+            lblIsianId.setText("NRA");
+            lblIsianKunci.setText("Kode");
             btnGantiMode.setText("Masuk sebagai admin (username & password)");
         }
         ((CardLayout) panelInputKunci.getLayout()).show(panelInputKunci,
-                admin ? "PASSWORD" : "NRA");
+                admin ? "Password" : "Kode Akses");
         btnLihat.setVisible(admin);
         btnLihat.setSelected(false);
         btnLihat.setText("Lihat");
