@@ -18,6 +18,15 @@ public class MainApp {
     }
 
     public void mulai() {
+        WelcomeFrame welcome = new WelcomeFrame(pemilihanService, idPemilihan);
+        welcome.setAksiMulai(() -> {
+            welcome.dispose();
+            bukaLogin();
+        });
+        welcome.setVisible(true);
+    }
+
+    private void bukaLogin() {
         LoginFrame login = new LoginFrame(authService, pemilihanService, idPemilihan);
         login.setAksiLoginBerhasil(pengguna -> {
             if (pengguna instanceof Anggota) {
