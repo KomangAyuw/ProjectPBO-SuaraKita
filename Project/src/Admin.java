@@ -1,6 +1,7 @@
 public class Admin extends Pengguna {
 
     private String username;
+    private String passwordHash;
 
     public Admin() {
         super();
@@ -31,10 +32,49 @@ public class Admin extends Pengguna {
         }
     }
 
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        if (passwordHash != null && !passwordHash.trim().isEmpty()) {
+            this.passwordHash = passwordHash;
+        } else {
+            System.out.println("Password tidak boleh kosong!");
+        }
+    }
+
+    public boolean cocokkanPassword(String inputPassword) {
+        return passwordHash != null && inputPassword != null && passwordHash.equals(inputPassword);
+    }
+
+    public static String generateKodeAcak(int panjang) {
+        return KodeAkses.generateKodeAcak(panjang);
+    }
+
+    public KodeAkses terbitkanKodeAkses(Anggota anggota) {
+        if (anggota == null) {
+            System.out.println("Data anggota tidak ditemukan.");
+            return null;
+        }
+        if (!anggota.dapatMemilih()) {
+            System.out.println("Anggota tidak memenuhi syarat atau sudah memilih.");
+            return null;
+        }
+        KodeAkses kodeAkses = new KodeAkses(anggota.getNra(), username);
+        anggota.terimaKodeAkses(kodeAkses);
+        return kodeAkses;
+    }
+
+    public String generateKodeUntukAnggota(Anggota anggota) {
+        KodeAkses kodeAkses = terbitkanKodeAkses(anggota);
+        return (kodeAkses != null) ? kodeAkses.getKode() : null;
+    }
+
     @Override
     public boolean validasiFormatKredensial() {
         return username != null && !username.trim().isEmpty()
-            && getPasswordHash() != null && !getPasswordHash().trim().isEmpty();
+            && passwordHash != null && !passwordHash.trim().isEmpty();
     }
 
     @Override
@@ -44,11 +84,20 @@ public class Admin extends Pengguna {
 
     @Override
     public String getHakAkses() {
-        return "Mengelola data anggota dan kandidat, mengatur pemilihan, "
-            + "merilis hasil, dan mengunduh laporan.";
+        return "Mengelola data anggota dan kandidat, meng-generate kode akses anggota, "
+                + "mengatur pemilihan, merilis hasil, dan mengunduh laporan.";
     }
 
     public boolean dapatMemilih() {
         return false;
+    }
+
+    @Override
+    public String toString() {
+        return "Admin{" +
+                "idPengguna=" + getIdPengguna() +
+                ", username='" + username + '\'' +
+                ", nama='" + getNama() + '\'' +
+                '}';
     }
 }

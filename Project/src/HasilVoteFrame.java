@@ -195,7 +195,7 @@ public class HasilVoteFrame extends JFrame {
         // Status status = Status.BERHASIL;
         SwingUtilities.invokeLater(() -> {
             HasilVoteFrame frame = new HasilVoteFrame(null, status,
-                    "Pemilihan Ketua HMIF 2027", "Andi Pratama", "2210512034", null);
+                    "Pemilihan Ketua HMIF 2027", "Andi Pratama", "NRA-001", null);
             frame.setVisible(true);
         });
     }

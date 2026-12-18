@@ -51,7 +51,19 @@ public class MainApp {
                 JOptionPane.showMessageDialog(home, "Pemilihan sedang tidak dibuka.");
                 return;
             }
-            ProfilKandidatFrame profil = new ProfilKandidatFrame(votingService.getKandidatPemilihan(idPemilihan));
+            Pemilihan pemilihanAktif = pemilihanService.cariPemilihan(idPemilihan);
+            String namaPemilihan = (pemilihanAktif != null) ? pemilihanAktif.getNamaPemilihan() : "Pemilihan Ketua HMIF";
+            int durasi = (pemilihanAktif != null) ? pemilihanAktif.getDurasiMemilih() : 300;
+            ProfilKandidatPanel profil = new ProfilKandidatPanel(
+                    votingService.getKandidatPemilihan(idPemilihan),
+                    namaPemilihan,
+                    anggota.getNama() + " | " + anggota.getNra(),
+                    durasi);
+            if (!anggota.dapatMemilih()) {
+                profil.setStatusMemilih(false, anggota.isSudahMemilih()
+                        ? "Hak pilih Anda sudah digunakan (mode lihat profil)."
+                        : "Anda tidak memiliki hak pilih.");
+            }
             profil.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
             final boolean[] menujuVoting = {false};
             profil.setAksiMulai(() -> {
@@ -106,7 +118,7 @@ public class MainApp {
             // Data dummy untuk pengujian GUI Modul 3, bukan akun produksi.
             AuthService auth = new AuthService();
             auth.tambahPengguna(new Admin(1, "admin", "Panitia HMIF", "admin123"));
-            auth.tambahPengguna(new Anggota(2, "2210512034", "NRA-001", "Andi Pratama", true, false));
+            auth.tambahPengguna(new Anggota(2, "NRA-001", "Andi Pratama", true, false));
             PemilihanService service = new PemilihanService();
             LocalDateTime mulai = LocalDateTime.now().plusHours(1);
             Pemilihan pemilihan = new Pemilihan("Pemilihan Ketua HMIF 2027", "2026/2027",

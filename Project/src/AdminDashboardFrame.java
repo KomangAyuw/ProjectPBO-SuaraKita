@@ -187,7 +187,13 @@ public class AdminDashboardFrame extends JFrame {
         p.add(Box.createVerticalStrut(8));
         p.add(Theme.desc("Hasil: " + (pemilihan().isHasilDirilis() ? "Dirilis" : "Belum dirilis")));
         p.add(Box.createVerticalStrut(16));
-        p.add(tombol("Segarkan", () -> tampil(halaman)));
+        JPanel barAksi = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        barAksi.setOpaque(false);
+        barAksi.setAlignmentX(Component.LEFT_ALIGNMENT);
+        barAksi.add(tombol("Segarkan", () -> tampil(halaman)));
+        barAksi.add(tombol("Generate Kode Akses (NRA)", Theme.KUNING, Theme.NAVY, this::dialogGenerateKodeByNra));
+        barAksi.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
+        p.add(barAksi);
         p.add(Box.createVerticalGlue());
         return p;
     }
@@ -229,15 +235,28 @@ public class AdminDashboardFrame extends JFrame {
 
     private JPanel anggota() {
         java.util.List<Anggota> list = daftarAnggota();
-        DefaultTableModel m = model("ID", "NIM", "NRA", "Nama", "Hak pilih", "Sudah memilih");
-        for (Anggota a : list) m.addRow(new Object[]{a.getIdPengguna(),
-                a.getNim(),
-                a.getNra(),
-                a.getNama(),
-                !auth.cekBlacklistPimdang1(a) ? "Ya" : "Tidak",
-                a.isSudahMemilih() ? "Ya" : "Tidak"});
+        DefaultTableModel m = model("ID", "NRA", "Nama", "Hak pilih", "Sudah memilih", "Status Kode", "Kode Akses");
+        for (Anggota a : list) {
+            KodeAkses ka = a.getKodeAkses();
+            String statusKode = (ka != null) ? ka.getStatus().name() : "BELUM_DIBUAT";
+            String kodeTampil = a.isKodeAktif() ? ka.getKode() : "-";
+            m.addRow(new Object[]{a.getIdPengguna(),
+                    a.getNra(),
+                    a.getNama(),
+                    !auth.cekBlacklistPimdang1(a) ? "Ya" : "Tidak",
+                    a.isSudahMemilih() ? "Ya" : "Tidak",
+                    statusKode,
+                    kodeTampil});
+        }
         JTable t = new JTable(m);
-        return tabel(t, tombol("Tambah", () -> formAnggota(null)), tombol("Ubah", () -> {
+        return tabel(t, tombol("Generate Kode", Theme.KUNING, Theme.NAVY, () -> {
+            if (t.getSelectedRow() < 0) {
+                dialogGenerateKodeByNra();
+                return;
+            }
+            Anggota a = list.get(t.getSelectedRow());
+            generateDanTampilkanKode(a.getNra());
+        }), tombol("Tambah", () -> formAnggota(null)), tombol("Ubah", () -> {
             if (t.getSelectedRow() < 0) {
                 pesan("Pilih anggota.");
                 return;
@@ -269,9 +288,42 @@ public class AdminDashboardFrame extends JFrame {
             }
             if (konfirmasi("Ubah status hak pilih?")) {
                 a.setBerhakMemilih(!a.isBerhakMemilih());
+                if (!a.isBerhakMemilih()) {
+                    a.hanguskanKode();
+                }
                 tampil(halaman);
             }
         }));
+    }
+
+    private void dialogGenerateKodeByNra() {
+        String nra = JOptionPane.showInputDialog(this,
+                "Masukkan NRA anggota yang melapor untuk mencoblos:",
+                "Generate Kode Akses", JOptionPane.QUESTION_MESSAGE);
+        if (nra != null && !nra.trim().isEmpty()) {
+            generateDanTampilkanKode(nra.trim());
+        }
+    }
+
+    private void generateDanTampilkanKode(String nra) {
+        KodeAkses ka = auth.generateKodeAkses(admin, nra);
+        if (ka == null) {
+            pesan(auth.getPesanTerakhir());
+            return;
+        }
+        Anggota anggota = auth.cariAnggotaByNra(nra);
+        JPanel info = new JPanel();
+        info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
+        info.add(Theme.desc("Berikan kode akses berikut kepada anggota untuk login:"));
+        info.add(Box.createVerticalStrut(8));
+        info.add(Theme.nama(anggota.getNama() + " (NRA: " + anggota.getNra() + ")"));
+        info.add(Box.createVerticalStrut(10));
+        JLabel lblKode = Theme.label("KODE AKSES: " + ka.getKode(),
+                new Font("Monospaced", Font.BOLD, 22), Theme.NAVY);
+        info.add(lblKode);
+        JOptionPane.showMessageDialog(this, info, "Kode Akses Berhasil Dibuat",
+                JOptionPane.INFORMATION_MESSAGE);
+        tampil(halaman);
     }
 
     private void formAnggota(Anggota a) {
@@ -279,37 +331,32 @@ public class AdminDashboardFrame extends JFrame {
             pesan("Data identitas hanya dapat dikelola sebelum pemilihan dimulai.");
             return;
         }
-        JTextField nim = new JTextField(a == null ? "" : a.getNim());
         JTextField nra = new JTextField(a == null ? "" : a.getNra());
         JTextField nama = new JTextField(a == null ? "" : a.getNama());
         JCheckBox hak = new JCheckBox("Berhak memilih", a == null || a.isBerhakMemilih());
         if (JOptionPane.showConfirmDialog(this,
-                new Object[]{"NIM",
-                nim,
-                "NRA",
+                new Object[]{"NRA",
                 nra,
                 "Nama",
                 nama,
                 hak},
                 "Data anggota",
                 JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
-        String n = nim.getText().trim();
         String r = nra.getText().trim();
         String s = nama.getText().trim();
-        if (n.isEmpty() || r.isEmpty() || s.isEmpty()) {
-            pesan("Semua data wajib diisi.");
+        if (r.isEmpty() || s.isEmpty()) {
+            pesan("NRA dan nama wajib diisi.");
             return;
         }
-        for (Anggota x : daftarAnggota()) if (x != a && (n.equalsIgnoreCase(x.getNim()) || r.equalsIgnoreCase(x.getNra()))) {
-            pesan("NIM atau NRA sudah digunakan.");
+        for (Anggota x : daftarAnggota()) if (x != a && r.equalsIgnoreCase(x.getNra())) {
+            pesan("NRA sudah digunakan.");
             return;
         }
         if (a == null) {
             int next = 1;
             for (Pengguna x : auth.getDaftarPengguna()) next = Math.max(next, x.getIdPengguna() + 1);
-            auth.tambahPengguna(new Anggota(next, n, r, s, hak.isSelected(), false));
+            auth.tambahPengguna(new Anggota(next, r, s, hak.isSelected(), false));
         } else {
-            a.setNim(n);
             a.setNra(r);
             a.setNama(s);
             a.setBerhakMemilih(hak.isSelected());

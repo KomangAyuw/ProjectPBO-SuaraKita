@@ -19,7 +19,7 @@ public class LoginFrame extends JFrame {
     private JLabel lblIsianKunci;
     private JLabel lblPesan;
     private JTextField fieldId;
-    private JTextField fieldNra;
+    private JTextField fieldKodeAkses;
     private JPasswordField fieldKunci;
     private JPanel panelInputKunci;
     private JToggleButton btnLihat;
@@ -152,19 +152,19 @@ public class LoginFrame extends JFrame {
         });
 
         lblJudulForm = Theme.label("Masuk untuk memilih", new Font("SansSerif", Font.BOLD, 20), Theme.NAVY);
-        lblSubForm = Theme.subjudul("Masukkan NIM dan kode NRA yang terdaftar.");
+        lblSubForm = Theme.subjudul("Masukkan NRA dan kode akses dari admin.");
 
-        lblIsianId = Theme.label("NIM", Theme.FONT_DESC, Theme.WARNA_TEKS);
+        lblIsianId = Theme.label("NRA", Theme.FONT_DESC, Theme.WARNA_TEKS);
         fieldId = new JTextField();
         aturGayaIsian(fieldId);
 
-        lblIsianKunci = Theme.label("NRA", Theme.FONT_DESC, Theme.WARNA_TEKS);
+        lblIsianKunci = Theme.label("Kode Akses", Theme.FONT_DESC, Theme.WARNA_TEKS);
         fieldKunci = new JPasswordField();
         fieldKunci.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 4));
         echoAwal = fieldKunci.getEchoChar();
-        fieldNra = new JTextField();
-        fieldNra.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 4));
-        fieldNra.setFont(Theme.FONT_SUBJUDUL);
+        fieldKodeAkses = new JTextField();
+        fieldKodeAkses.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 4));
+        fieldKodeAkses.setFont(Theme.FONT_SUBJUDUL);
         fieldKunci.setFont(Theme.FONT_SUBJUDUL);
 
         btnLihat = new JToggleButton("Lihat");
@@ -184,8 +184,8 @@ public class LoginFrame extends JFrame {
         panelKunci.setBackground(Color.WHITE);
         panelKunci.setBorder(BorderFactory.createLineBorder(Theme.WARNA_GARIS, 1));
         panelInputKunci = new JPanel(new CardLayout());
-        panelInputKunci.add(fieldNra, "NRA");
-        panelInputKunci.add(fieldKunci, "PASSWORD");
+        panelInputKunci.add(fieldKodeAkses, "Kode Akses");
+        panelInputKunci.add(fieldKunci, "Password");
         panelKunci.add(panelInputKunci, BorderLayout.CENTER);
         btnLihat.setVisible(false);
         panelKunci.add(btnLihat, BorderLayout.EAST);
@@ -246,9 +246,9 @@ public class LoginFrame extends JFrame {
         btnMasuk.addActionListener(e -> prosesLogin());
         fieldId.addActionListener(e -> {
             if (modeAdmin) fieldKunci.requestFocusInWindow();
-            else fieldNra.requestFocusInWindow();
+            else fieldKodeAkses.requestFocusInWindow();
         });   // Enter pindah ke kolom berikut
-        fieldNra.addActionListener(e -> prosesLogin());
+        fieldKodeAkses.addActionListener(e -> prosesLogin());
         fieldKunci.addActionListener(e -> prosesLogin());                    // Enter di kolom terakhir = Masuk
         btnGantiMode.addActionListener(e -> aturMode(!modeAdmin));
         btnLupa.addActionListener(e -> {
@@ -274,7 +274,7 @@ public class LoginFrame extends JFrame {
     private void prosesLogin() {
         String id = fieldId.getText().trim();
         String kunci = modeAdmin ? new String(fieldKunci.getPassword())
-                                 : fieldNra.getText().trim();
+                                 : fieldKodeAkses.getText().trim();
 
         if (id.isEmpty() || kunci.trim().isEmpty()) {
             lblPesan.setText(modeAdmin ? "Username dan password wajib diisi."
@@ -339,7 +339,7 @@ public class LoginFrame extends JFrame {
     private void kosongkanIsian() {
         fieldId.setText("");
         fieldKunci.setText("");
-        fieldNra.setText("");
+        fieldKodeAkses.setText("");
     }
     // tampilan tambahan
     private void aturGayaIsian(JTextField field) {
@@ -376,9 +376,9 @@ public class LoginFrame extends JFrame {
     public static void main(String[] args) {
         AuthService auth = new AuthService();
         auth.tambahPengguna(new Admin(1, "admin", "Panitia HMIF", "admin123"));
-        auth.tambahPengguna(new Anggota(2, "2210512034", "NRA-001", "Andi Pratama", true, false));
-        auth.tambahPengguna(new Anggota(3, "2210512035", "NRA-002", "Sinta Dewi", true, true));
-        auth.tambahPengguna(new Anggota(4, "2210512036", "NRA-003", "Budi Santoso", false, false));
+        auth.tambahPengguna(new Anggota(2, "NRA-001", "Andi Pratama", true, false));
+        auth.tambahPengguna(new Anggota(3, "NRA-002", "Sinta Dewi", true, true));
+        auth.tambahPengguna(new Anggota(4, "NRA-003", "Budi Santoso", false, false));
 
         PemilihanService pemilihanService = new PemilihanService();
         LocalDateTime mulai = LocalDateTime.now().minusHours(1);

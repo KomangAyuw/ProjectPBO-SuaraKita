@@ -35,9 +35,8 @@ public class AnggotaHomeFrame extends JFrame {
         isi.setBackground(Color.WHITE);
         isi.setBorder(BorderFactory.createEmptyBorder(32, 32, 32, 32));
         isi.add(Theme.judul("Selamat datang, " + anggota.getNama()));
-        isi.add(Box.createVerticalStrut(8));
-        isi.add(Theme.desc("NIM: " + anggota.getNim()));
-        isi.add(Box.createVerticalStrut(24));
+        isi.add(Box.createVerticalStrut(6));
+        isi.add(Theme.desc("NRA: " + anggota.getNra()));
         isi.add(lblStatus);
         isi.add(Box.createVerticalStrut(8));
         isi.add(lblPemilihan);

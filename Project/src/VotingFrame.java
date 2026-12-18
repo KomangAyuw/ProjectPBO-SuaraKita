@@ -73,7 +73,7 @@ public class VotingFrame extends JFrame {
         kiri.add(logo);
         kiri.add(Theme.nama(pemilihan.getNamaPemilihan()));
         header.add(kiri, BorderLayout.WEST);
-        header.add(Theme.desc(anggota.getNama() + " | " + anggota.getNim()), BorderLayout.EAST);
+        header.add(Theme.desc(anggota.getNama() + " | " + anggota.getNra()), BorderLayout.EAST);
         return header;
     }
 
@@ -233,7 +233,7 @@ public class VotingFrame extends JFrame {
         timer.stop();
         try {
             HasilVoteFrame hasil = new HasilVoteFrame(this, status, pemilihan.getNamaPemilihan(),
-                    anggota.getNama(), anggota.getNim(), this::jalankanKembali);
+                    anggota.getNama(), anggota.getNra(), this::jalankanKembali);
             hasil.setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
             hasil.addWindowListener(new java.awt.event.WindowAdapter() {
                 @Override public void windowClosing(java.awt.event.WindowEvent e) {

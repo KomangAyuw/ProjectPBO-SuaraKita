@@ -1,24 +1,18 @@
 public abstract class Pengguna {
 
     private int idPengguna;
-    private String nim;
-    private String nra;
     private String nama;
-    private String passwordHash;
     private String role;
 
     public Pengguna() {}
 
-    public Pengguna(String nim, String nra, String nama, String passwordHash, String role) {
-        setNim(nim);
-        setNra(nra);
+    public Pengguna(String nama, String role) {
         setNama(nama);
-        setPasswordHash(passwordHash);
         setRole(role);
     }
 
-    public Pengguna(int idPengguna, String nim, String nra, String nama, String passwordHash, String role) {
-        this(nim, nra, nama, passwordHash, role);
+    public Pengguna(int idPengguna, String nama, String role) {
+        this(nama, role);
         setIdPengguna(idPengguna);
     }
 
@@ -34,30 +28,6 @@ public abstract class Pengguna {
         }
     }
 
-    public String getNim() {
-        return nim;
-    }
-
-    public void setNim(String nim) {
-        if (nim != null && !nim.trim().isEmpty()) {
-            this.nim = nim.trim();
-        } else {
-            System.out.println("NIM tidak boleh kosong!");
-        }
-    }
-
-    public String getNra() {
-        return nra;
-    }
-
-    public void setNra(String nra) {
-        if (nra != null && !nra.trim().isEmpty()) {
-            this.nra = nra.trim();
-        } else {
-            System.out.println("NRA tidak boleh kosong!");
-        }
-    }
-
     public String getNama() {
         return nama;
     }
@@ -67,18 +37,6 @@ public abstract class Pengguna {
             this.nama = nama.trim();
         } else {
             System.out.println("Nama tidak boleh kosong!");
-        }
-    }
-
-    public String getPasswordHash() {
-        return passwordHash;
-    }
-
-    public void setPasswordHash(String passwordHash) {
-        if (passwordHash != null && !passwordHash.trim().isEmpty()) {
-            this.passwordHash = passwordHash;
-        } else {
-            System.out.println("Password tidak boleh kosong!");
         }
     }
 
@@ -94,15 +52,8 @@ public abstract class Pengguna {
         }
     }
 
-    public boolean validasiFormatKredensial() {
-        return nim != null && !nim.trim().isEmpty()
-            && nra != null && !nra.trim().isEmpty();
-    }
-
-    public boolean cocokkanPassword(String inputPassword) {
-        return passwordHash != null && inputPassword != null && passwordHash.equals(inputPassword);
-    }
-
+    //ini abstract methodnyaw
+    public abstract boolean validasiFormatKredensial();
     public abstract void bukaHalamanUtama();
     public abstract String getHakAkses();
 
@@ -110,8 +61,6 @@ public abstract class Pengguna {
     public String toString() {
         return "Pengguna{" +
                 "idPengguna=" + idPengguna +
-                ", nim='" + nim + '\'' +
-                ", nra='" + nra + '\'' +
                 ", nama='" + nama + '\'' +
                 ", role='" + role + '\'' +
                 '}';

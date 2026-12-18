@@ -37,7 +37,7 @@ public class Theme {
     static JLabel badge(String teks) {
         JLabel l = label(teks, FONT_BADGE, Color.WHITE);
         l.setOpaque(true);
-        l.setBackground(NAVY);
+
         return l;
     }
 
