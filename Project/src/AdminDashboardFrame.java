@@ -916,11 +916,24 @@ public class AdminDashboardFrame extends JPanel {
             }
         }));
         bar.add(tombol("Tutup", () -> {
-            if (!p.isHasilDirilis() && konfirmasi("Tutup pemilihan?")) {
+            if (!p.isHasilDirilis() && konfirmasi("Jika belum ada suara, pemilihan kembali ke persiapan dan data dapat diubah. "
+                    + "Jika sudah ada suara, pemilihan ditutup final. Lanjutkan?")) {
                 jadwal.tutupPemilihan(id);
                 tampil(halaman);
             }
         }));
+        if (jadwal.getStatus(id) == Pemilihan.Status.DITUTUP && !p.isHasilDirilis()) {
+            JButton persiapan = tombolPutih("Kembali ke persiapan", () -> {
+                if (konfirmasi("Kembalikan pemilihan ke persiapan? Tindakan ini hanya dapat dilakukan jika belum ada suara.")) {
+                    jadwal.kembalikanKePersiapan(id);
+                    tampil(halaman);
+                }
+            });
+            boolean belumAdaSuara = voting.hitungTotalSuara(id) == 0;
+            persiapan.setEnabled(belumAdaSuara);
+            if (!belumAdaSuara) persiapan.setToolTipText("Tidak dapat dikembalikan karena suara sudah masuk.");
+            bar.add(persiapan);
+        }
         bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, bar.getPreferredSize().height));
         panel.add(bar);
         panel.add(Box.createVerticalGlue());

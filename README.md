@@ -160,7 +160,7 @@ SuaraKita menggunakan sistem kode akses sekali pakai (*one-time access code*) ya
 10. Suara yang tidak dikonfirmasi sebelum waktu sesi habis tidak disimpan. Anggota dapat melapor kembali kepada admin untuk mendapatkan kode baru selama hak pilih belum digunakan dan periode pemilihan masih dibuka.
 11. Jika anggota keluar sebelum menyelesaikan voting, admin dapat menerbitkan kode baru setelah sistem memverifikasi bahwa suara belum tersimpan.
 12. Setelah suara berhasil disimpan, hak pilih anggota ditandai sudah digunakan dan tidak dapat diulang.
-13. Pemilihan dibuka dan ditutup otomatis berdasarkan jadwal. Admin juga dapat mengatur status secara manual.
+13. Pemilihan dibuka dan ditutup otomatis berdasarkan jadwal. Admin juga dapat mengatur status secara manual. Jika admin menutup pemilihan sebelum ada suara, status kembali ke persiapan; pemilihan yang sudah tertutup tanpa suara juga dapat dikembalikan ke persiapan. Jika suara sudah masuk, pemilihan ditutup final.
 14. Panitia mengurus penyelenggaraan pemilihan secara offline. Satu panitia kunci memegang akun admin tunggal.
 15. NRA Pimdang 1 dimasukkan ke temporary blacklist sehingga tidak dapat memilih melalui mekanisme biasa.
 16. Hasil tidak ditampilkan kepada anggota sebelum dirilis oleh admin.

@@ -96,6 +96,16 @@ public final class KodeAksesDAO {
         }
     }
 
+    public void hanguskanSemua(int pemilihan) throws SQLException {
+        try (PreparedStatement ps = db.prepareStatement("""
+                UPDATE kode_akses SET status=IF(waktu_kadaluarsa<=CURRENT_TIMESTAMP,'KADALUARSA','HANGUS')
+                WHERE id_pemilihan=? AND status='AKTIF'
+                """)) {
+            ps.setInt(1, pemilihan);
+            ps.executeUpdate();
+        }
+    }
+
     // Service mengirim hash yang sudah dibuat, bukan kode yang ditampilkan kepada pemilih.
     public int terbitkan(int anggota, int pemilihan, int admin, String kodeHash) throws SQLException {
         if (db.getAutoCommit()) throw new SQLException("Operasi ini memerlukan transaksi aktif.");

@@ -79,6 +79,16 @@ public class PemilihanService implements PenjadwalPemilihan {
         perbaruiStatusPemilihan(id);
     }
 
+    public void kembalikanKePersiapan(int id) {
+        wajibAdmin(id);
+        KoneksiDatabase.Transaksi<Boolean> transaksi =
+                db -> new PemilihanDAO(db).kembalikanKePersiapan(id);
+        boolean berhasil = KoneksiDatabase.jalankan(transaksi);
+        if (!berhasil)
+            throw new IllegalStateException("Pemilihan hanya dapat dikembalikan ke persiapan jika belum ada suara dan hasil belum dirilis.");
+        perbaruiStatusPemilihan(id);
+    }
+
     public boolean rilisHasil(int id) {
         wajibAdmin(id);
         boolean ok = KoneksiDatabase.jalankan(db -> new PemilihanDAO(db).rilisHasil(id));

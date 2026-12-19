@@ -87,10 +87,50 @@ public final class PemilihanDAO {
 
     public boolean tutupManual(int id) throws SQLException {
         sinkronkan(id);
-        try (PreparedStatement ps = db.prepareStatement("UPDATE pemilihan SET mode_status='manual', status='ditutup' "
+        String status = kunciStatus(id);
+        if (!"dibuka".equals(status)) return false;
+        String statusBerikutnya = adaSuara(id) ? "ditutup" : "belum_dimulai";
+        try (PreparedStatement ps = db.prepareStatement("UPDATE pemilihan SET mode_status='manual', status=? "
                 + "WHERE id_pemilihan=? AND status='dibuka' AND hasil_dirilis=0")) {
+            ps.setString(1, statusBerikutnya);
+            ps.setInt(2, id);
+            if (ps.executeUpdate() != 1) return false;
+        }
+        if (!"ditutup".equals(statusBerikutnya)) new KodeAksesDAO(db).hanguskanSemua(id);
+        return true;
+    }
+
+    public boolean kembalikanKePersiapan(int id) throws SQLException {
+        String status = kunciStatus(id);
+        if (!"ditutup".equals(status) || adaSuara(id)) return false;
+        try (PreparedStatement ps = db.prepareStatement("UPDATE pemilihan SET mode_status='manual', status='belum_dimulai' "
+                + "WHERE id_pemilihan=? AND status='ditutup' AND hasil_dirilis=0")) {
             ps.setInt(1, id);
-            return ps.executeUpdate() == 1;
+            if (ps.executeUpdate() != 1) return false;
+        }
+        new KodeAksesDAO(db).hanguskanSemua(id);
+        return true;
+    }
+
+    private String kunciStatus(int id) throws SQLException {
+        try (PreparedStatement ps = db.prepareStatement(
+                "SELECT status, hasil_dirilis FROM pemilihan WHERE id_pemilihan=? FOR UPDATE")) {
+            ps.setInt(1, id);
+            try (ResultSet r = ps.executeQuery()) {
+                if (!r.next() || r.getBoolean("hasil_dirilis")) return null;
+                return r.getString("status");
+            }
+        }
+    }
+
+    private boolean adaSuara(int id) throws SQLException {
+        try (PreparedStatement ps = db.prepareStatement(
+                "SELECT EXISTS(SELECT 1 FROM suara WHERE id_pemilihan=?)")) {
+            ps.setInt(1, id);
+            try (ResultSet r = ps.executeQuery()) {
+                r.next();
+                return r.getBoolean(1);
+            }
         }
     }
 
