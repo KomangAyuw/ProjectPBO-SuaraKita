@@ -58,8 +58,8 @@ public class VotingFrame extends JPanel {
                 ? batasWaktuNanos
                 : System.nanoTime() + TimeUnit.SECONDS.toNanos(pemilihan.getDurasiMemilih());
         timer = new Timer(250, e -> perbaruiWaktu());
-        perbaruiWaktu();
-        if (!selesai) timer.start();
+        timer.setInitialDelay(0);
+        timer.start();
     }
 
     public void setAksiHasilVote(Consumer<HasilVoteFrame.Status> aksiHasilVote) {
@@ -80,7 +80,7 @@ public class VotingFrame extends JPanel {
 
         JPanel judul = new JPanel(new GridLayout(2, 1, 0, 4));
         judul.setOpaque(false);
-        judul.add(Theme.label("Pilih satu paslon", new Font("SansSerif", Font.BOLD, 28), Theme.NAVY));
+        judul.add(Theme.label("Pilih satu kandidat", new Font("SansSerif", Font.BOLD, 28), Theme.NAVY));
         judul.add(Theme.subjudul("Tekan tombol Pilih pada kandidat pilihan Anda."));
 
         atas.add(judul, BorderLayout.CENTER);
@@ -133,7 +133,7 @@ public class VotingFrame extends JPanel {
         JPanel footer = new JPanel(new BorderLayout());
         footer.setOpaque(false);
         footer.setBorder(BorderFactory.createEmptyBorder(8, 24, 18, 24));
-        JLabel lblFooter = Theme.desc("Jika waktu habis, Anda kembali ke daftar paslon.");
+        JLabel lblFooter = Theme.desc("Jika waktu habis, sesi berakhir dan pilihan yang belum dikirim tidak tercatat.");
         lblFooter.setHorizontalAlignment(SwingConstants.CENTER);
         footer.add(lblFooter, BorderLayout.CENTER);
         return footer;
@@ -163,19 +163,8 @@ public class VotingFrame extends JPanel {
             pillWaktuBanner.setForeground(Theme.BIRU);
         }
 
-        if (sisa == 0 || !pemilihanService.isPemilihanDibuka(idPemilihan)) {
-            if (!dialogAktif) {
-                if (sisa == 0) tampilkanHasil(HasilVoteFrame.Status.WAKTU_HABIS);
-                else periodeDitutup();
-            } else {
-                Frame parent = pemilikWindow();
-                if (parent != null) {
-                    for (Window w : parent.getOwnedWindows()) {
-                        if (w instanceof KonfirmasiVoteDialog) w.dispose();
-                    }
-                }
-            }
-        }
+        if (!pemilihanService.isPemilihanDibuka(idPemilihan)) tampilkanHasil(HasilVoteFrame.Status.DITUTUP);
+        else if (sisa == 0) tampilkanHasil(HasilVoteFrame.Status.WAKTU_HABIS);
     }
 
     private void pilihDanKonfirmasi(Kandidat kandidatPilihan) {
@@ -189,39 +178,36 @@ public class VotingFrame extends JPanel {
         } finally {
             dialogAktif = false;
         }
+        if (selesai) return;
         if (sisaDetik() == 0) { tampilkanHasil(HasilVoteFrame.Status.WAKTU_HABIS); return; }
         if (!pemilihanService.isPemilihanDibuka(idPemilihan)) { periodeDitutup(); return; }
         if (!setuju) return;
         if (votingService.simpanSuara(anggota, idPemilihan, kandidatPilihan.getIdKandidat())) {
             tampilkanHasil(HasilVoteFrame.Status.BERHASIL);
         } else {
-            JOptionPane.showMessageDialog(this, "Suara tidak dapat disimpan.", "Voting", JOptionPane.WARNING_MESSAGE);
+            JOptionPane.showMessageDialog(this, votingService.getPesanTerakhir(), "Voting", JOptionPane.WARNING_MESSAGE);
         }
     }
 
     private void periodeDitutup() {
-        if (selesai) return;
-        selesai = true;
-        timer.stop();
-        JOptionPane.showMessageDialog(this, "Periode pemilihan telah ditutup. Suara belum disimpan.");
-        jalankanKembali();
+        tampilkanHasil(HasilVoteFrame.Status.DITUTUP);
     }
 
-    private void tampilkanHasil(HasilVoteFrame.Status status) {
+    void tampilkanHasil(HasilVoteFrame.Status status) {
         if (selesai) return;
         selesai = true;
         timer.stop();
-        if (status == HasilVoteFrame.Status.WAKTU_HABIS) {
-            anggota.tambahPercobaan();
-            if (anggota.getJumlahPercobaan() >= pemilihan.getMaksPercobaan()) {
-                anggota.hanguskanKode();
+        if (dialogAktif && pemilikWindow() != null) {
+            for (Window w : pemilikWindow().getOwnedWindows()) {
+                if (w instanceof KonfirmasiVoteDialog) w.dispose();
             }
         }
+
         if (aksiHasilVote != null) {
             aksiHasilVote.accept(status);
         } else {
             JOptionPane.showMessageDialog(this, status == HasilVoteFrame.Status.BERHASIL
-                    ? "Suara Anda tercatat." : "Waktu habis, suara belum tercatat.");
+                    ? "Suara Anda tercatat." : "Sesi berakhir, suara belum tercatat.");
             jalankanKembali();
         }
     }

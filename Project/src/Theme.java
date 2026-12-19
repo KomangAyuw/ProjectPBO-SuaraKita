@@ -3,6 +3,10 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
 import javax.swing.*;
 
 public class Theme {
@@ -21,12 +25,47 @@ public class Theme {
     public static final Color TEKS_KUNING_TUA = new Color(146, 64, 14);
     public static final Color MERAH = new Color(185, 28, 28);
 
-    public static final Font FONT_JUDUL = new Font("SansSerif", Font.BOLD, 24);
-    public static final Font FONT_SUBJUDUL = new Font("SansSerif", Font.PLAIN, 13);
-    public static final Font FONT_NAMA = new Font("SansSerif", Font.BOLD, 15);
-    public static final Font FONT_DESC = new Font("SansSerif", Font.PLAIN, 12);
-    public static final Font FONT_BADGE = new Font("SansSerif", Font.BOLD, 13);
-    public static final Font FONT_TOMBOL = new Font("SansSerif", Font.BOLD, 14);
+    static {
+        Path assets = Path.of("Assets");
+        if (!Files.isDirectory(assets)) assets = Path.of("Project", "Assets");
+        if (Files.isDirectory(assets)) {
+            try (var files = Files.walk(assets)) {
+                files.filter(Files::isRegularFile)
+                        .filter(p -> p.getFileName().toString().matches("(?i).*\\.(ttf|otf)"))
+                        .forEach(Theme::muatFont);
+            } catch (IOException | java.io.UncheckedIOException e) {
+                System.err.println("Folder font tidak terbaca: " + e.getMessage());
+            }
+        }
+    }
+
+    private static void muatFont(Path path) {
+        try {
+            // Java menggunakan TRUETYPE_FONT untuk file TrueType dan OpenType.
+            Font font = Font.createFont(Font.TRUETYPE_FONT, path.toFile());
+            GraphicsEnvironment.getLocalGraphicsEnvironment().registerFont(font);
+        } catch (IOException | FontFormatException e) {
+            System.err.println("Font tidak dapat dimuat: " + path);
+        }
+    }
+
+    private static Font font(String keluarga, int gaya, int ukuran) {
+        Font pilihan = new Font(keluarga, gaya, ukuran);
+        return pilihan.getFamily(Locale.ROOT).equalsIgnoreCase(Font.DIALOG)
+                ? new Font(Font.SERIF, gaya, ukuran) : pilihan;
+    }
+
+    public static final Font FONT_JUDUL = font("Fraunces", Font.BOLD, 24);
+    public static final Font FONT_SUBJUDUL = font("Lora", Font.PLAIN, 13);
+    public static final Font FONT_NAMA = font("Lora", Font.BOLD, 15);
+    public static final Font FONT_DESC = font("Source Serif 4", Font.PLAIN, 12);
+    public static final Font FONT_BADGE = font("Fraunces", Font.BOLD, 13);
+    public static final Font FONT_TOMBOL = font("Lora", Font.BOLD, 14);
+
+    private static boolean fontLama(Font f) {
+        return f != null && (Font.SANS_SERIF.equalsIgnoreCase(f.getName())
+                || "Segoe UI".equalsIgnoreCase(f.getName()));
+    }
 
     public static JLabel judul(String teks) {
         return label(teks, FONT_JUDUL, NAVY);
@@ -53,6 +92,10 @@ public class Theme {
 
     public static JLabel label(String teks, Font font, Color warna) {
         JLabel l = new JLabel(teks);
+        if (fontLama(font)) {
+            Font dasar = font.getSize() >= 20 ? FONT_JUDUL : font.isBold() ? FONT_NAMA : FONT_DESC;
+            font = dasar.deriveFont(font.getStyle(), font.getSize2D());
+        }
         l.setFont(font);
         l.setForeground(warna);
         return l;
@@ -66,12 +109,12 @@ public class Theme {
                 BorderFactory.createEmptyBorder(10, 24, 10, 24)));
 
         PillLabel logo = new PillLabel("SK", NAVY, KUNING, 10);
-        logo.setFont(new Font("SansSerif", Font.BOLD, 12));
+        logo.setFont(FONT_BADGE.deriveFont(12f));
         logo.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
 
         String teksJudul = (judulAplikasi == null || judulAplikasi.trim().isEmpty())
                 ? "SuaraKita" : judulAplikasi.trim();
-        JLabel lblJudul = label(teksJudul, new Font("SansSerif", Font.BOLD, 14), NAVY);
+        JLabel lblJudul = label(teksJudul, FONT_JUDUL.deriveFont(14f), NAVY);
 
         JPanel kiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         kiri.setOpaque(false);
@@ -101,7 +144,7 @@ public class Theme {
     public static JButton buatTombolKeluar(Runnable aksi) {
         TombolBulat btn = new TombolBulat("Keluar", Color.WHITE, new Color(241, 245, 249),
                 WARNA_TEKS, WARNA_GARIS, 10);
-        btn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        btn.setFont(FONT_TOMBOL.deriveFont(12f));
         btn.setPreferredSize(new Dimension(88, 32));
         if (aksi != null) {
             btn.addActionListener(e -> aksi.run());
@@ -154,7 +197,7 @@ public class Theme {
             super(teks, SwingConstants.CENTER);
             this.bg = bg;
             this.radius = radius;
-            setFont(new Font("SansSerif", Font.BOLD, 12));
+            setFont(FONT_BADGE.deriveFont(12f));
             setForeground(fg);
             setOpaque(false);
             setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
@@ -177,6 +220,11 @@ public class Theme {
     }
 
     public static class TombolBulat extends JButton {
+        @Override
+        public void setFont(Font f) {
+            super.setFont(fontLama(f) ? FONT_TOMBOL.deriveFont(f.getStyle(), f.getSize2D()) : f);
+        }
+
         private final Color bgNormal;
         private final Color bgHover;
         private final Color borderColor;
@@ -280,7 +328,7 @@ public class Theme {
                 int d = Math.min(w, h) / 2;
                 g2.fillOval((w - d) / 2, (h - d) / 2, d, d);
                 g2.setColor(NAVY);
-                g2.setFont(new Font("SansSerif", Font.BOLD, Math.max(18, d / 3)));
+                g2.setFont(FONT_NAMA.deriveFont((float) Math.max(18, d / 3)));
                 FontMetrics fmIni = g2.getFontMetrics();
                 g2.drawString(inisial, (w - fmIni.stringWidth(inisial)) / 2,
                         ((h - fmIni.getHeight()) / 2) + fmIni.getAscent());
@@ -290,11 +338,16 @@ public class Theme {
             g2.setColor(WARNA_GARIS);
             g2.draw(new RoundRectangle2D.Double(0.5, 0.5, w - 1.5, h - 1.5, radius, radius));
 
+            // Kartu kecil admin menampilkan nomor di samping foto.
+            if (w < 80) {
+                g2.dispose();
+                return;
+            }
             // Badge nomor urut di pojok kiri atas foto (seperti desain referensi)
             g2.setColor(NAVY);
             g2.fill(new RoundRectangle2D.Double(12, 12, 42, 28, 10, 10));
             g2.setColor(KUNING);
-            g2.setFont(new Font("SansSerif", Font.BOLD, 13));
+            g2.setFont(FONT_BADGE);
             FontMetrics fmNo = g2.getFontMetrics();
             g2.drawString(nomorTeks, 12 + (42 - fmNo.stringWidth(nomorTeks)) / 2,
                     12 + ((28 - fmNo.getHeight()) / 2) + fmNo.getAscent());

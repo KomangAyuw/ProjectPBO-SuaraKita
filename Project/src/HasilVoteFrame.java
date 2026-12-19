@@ -5,7 +5,7 @@ import javax.swing.*;
 public class HasilVoteFrame extends JPanel {
 
     public enum Status {
-        BERHASIL, WAKTU_HABIS
+        BERHASIL, WAKTU_HABIS, DITUTUP, KODE_TIDAK_AKTIF
     }
 
     private static final Color HIJAU = new Color(22, 101, 52);
@@ -47,20 +47,28 @@ public class HasilVoteFrame extends JPanel {
         ikon.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JLabel judul = Theme.label(
-                berhasil ? "Suara Anda tercatat" : "Waktu habis, suara belum tercatat",
+                switch (status) {
+                    case BERHASIL -> "Suara Anda tercatat";
+                    case WAKTU_HABIS -> "Waktu memilih habis";
+                    case DITUTUP -> "Pemilihan sudah ditutup";
+                    case KODE_TIDAK_AKTIF -> "Kode akses tidak aktif";
+                },
                 new Font("SansSerif", Font.BOLD, 16), Theme.NAVY);
         judul.setAlignmentX(Component.CENTER_ALIGNMENT);
         judul.setHorizontalAlignment(SwingConstants.CENTER);
 
-        String pesan = berhasil
-                ? "Terima kasih telah berpartisipasi dalam " + namaPemilihan + "."
-                : "Silakan kembali ke daftar paslon dan lakukan pemilihan sebelum waktu berakhir.";
+        String pesan = switch (status) {
+            case BERHASIL -> "Terima kasih telah berpartisipasi dalam " + namaPemilihan + ".";
+            case WAKTU_HABIS -> "Suara belum tercatat. Jika pemilihan masih dibuka, silakan login kembali.";
+            case DITUTUP -> "Sesi berakhir. Tidak ada suara yang dikirim dari sesi ini.";
+            case KODE_TIDAK_AKTIF -> "Sesi berakhir. Silakan hubungi panitia untuk memeriksa kode akses Anda.";
+        };
         JLabel deskripsi = Theme.label("<html><div style='text-align:center;width:320px'>"
                 + escapeHtml(pesan) + "</div></html>", Theme.FONT_DESC, Theme.ABU);
         deskripsi.setAlignmentX(Component.CENTER_ALIGNMENT);
         deskripsi.setHorizontalAlignment(SwingConstants.CENTER);
 
-        JButton tombol = new JButton(berhasil ? "Selesai" : "Kembali ke daftar paslon");
+        JButton tombol = new JButton(berhasil ? "Selesai" : "Kembali ke halaman awal");
         tombol.setBackground(berhasil ? Theme.BIRU : Color.WHITE);
         tombol.setForeground(berhasil ? Color.WHITE : Theme.NAVY);
         tombol.setFont(new Font("SansSerif", Font.BOLD, 12));

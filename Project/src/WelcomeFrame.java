@@ -9,7 +9,6 @@ public class WelcomeFrame extends JPanel {
 
     private static final String PATH_HERO = "Assets//welcomepng.jpg";
     private static final String NAMA_HIMPUNAN = "HMIF";
-    private static final String LABEL_PERIODE = "HMIF 2027";
 
     private static final Color BIRU_TERANG = new Color(37, 80, 222);
     private static final DateTimeFormatter FORMAT_TANGGAL =
@@ -51,9 +50,17 @@ public class WelcomeFrame extends JPanel {
 
         setLayout(new BorderLayout(0, 24));
         setBorder(BorderFactory.createEmptyBorder(22, 56, 28, 56));
+        segarkan();
+        PantauPemilihan.status(this, this.pemilihanService, idPemilihan, this::segarkan);
+    }
+
+    private void segarkan() {
+        removeAll();
         add(buatHeader(), BorderLayout.NORTH);
         add(buatHero(), BorderLayout.CENTER);
         add(buatLangkah(), BorderLayout.SOUTH);
+        revalidate();
+        repaint();
     }
 
     @Override
@@ -76,7 +83,9 @@ public class WelcomeFrame extends JPanel {
         teksLogo.setLayout(new BoxLayout(teksLogo, BoxLayout.Y_AXIS));
         teksLogo.setOpaque(false);
         teksLogo.add(Theme.label("SuaraKita", new Font("SansSerif", Font.BOLD, 13), Color.WHITE));
-        teksLogo.add(Theme.label(LABEL_PERIODE, new Font("SansSerif", Font.PLAIN, 11), new Color(200, 214, 255)));
+        Pemilihan aktif = pemilihanService.cariPemilihan(idPemilihan);
+        teksLogo.add(Theme.label(aktif == null ? NAMA_HIMPUNAN : NAMA_HIMPUNAN + " " + aktif.getPeriode(),
+                new Font("SansSerif", Font.PLAIN, 11), new Color(200, 214, 255)));
 
         JPanel kiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         kiri.setOpaque(false);
@@ -125,8 +134,12 @@ public class WelcomeFrame extends JPanel {
         JPanel hero = new JPanel(new GridLayout(1, 2, 48, 0));
         hero.setOpaque(false);
         hero.add(buatTeksHero());
-        if (tampilkanGrafik && votingService != null) {
-            hero.add(new HasilGrafikPanel(votingService, idPemilihan));
+        Pemilihan pemilihan = pemilihanService.cariPemilihan(idPemilihan);
+        boolean resmi = pemilihan != null && pemilihan.isHasilDirilis();
+        if ((tampilkanGrafik || resmi) && votingService != null) {
+            HasilGrafikPanel grafik = new HasilGrafikPanel(votingService, idPemilihan);
+            grafik.setJudulGrafik(resmi ? "Hasil Resmi Pemilihan" : "Hasil Sementara (Quick Count)");
+            hero.add(grafik);
         } else {
             hero.add(new GambarHero(muatIkon(PATH_HERO), "Gambar tidak ditemukan: " + PATH_HERO));
         }
@@ -141,7 +154,7 @@ public class WelcomeFrame extends JPanel {
         judul.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         TeksBungkus sub = new TeksBungkus(
-                "Kenali paslonmu, lalu tentukan pilihan demi masa depan himpunan",
+                "Kenali kandidat, lalu tentukan pilihan demi masa depan himpunan",
                 new Font("SansSerif", Font.PLAIN, 14), new Color(222, 230, 255), 3);
 
         Theme.TombolBulat btnMulai = new Theme.TombolBulat(
@@ -180,8 +193,8 @@ public class WelcomeFrame extends JPanel {
         int durasi = (p != null) ? p.getDurasiMemilih() : 120;
         return new String[][]{
                 {"1. Masuk", "Minta kode akses dari admin dengan NRA, lalu login."},
-                {"2. Kenali paslon", "Pelajari visi, misi, dan rekap kerja paslon."},
-                {"3. Pilih", "Kirim pilihan Anda dalam batas waktu " + teksDurasi(durasi) + "."}
+                {"2. Kenali kandidat", "Pelajari visi, misi, dan rekam jejak kandidat."},
+                {"3. Pilih", "Kirim pilihan maksimal " + teksDurasi(durasi) + " sejak login."}
         };
     }
 

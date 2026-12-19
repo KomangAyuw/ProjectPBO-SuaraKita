@@ -18,7 +18,7 @@ public class AnggotaHomeFrame extends JPanel {
     private final JLabel lblStatusHakPilih = new JLabel();
     private final Theme.PillLabel pillTimerSesi = new Theme.PillLabel("", Theme.PILL_BIRU_MUDA, Theme.BIRU, 12);
     private final Theme.TombolBulat btnProfil = new Theme.TombolBulat(
-            "Mulai Sesi Pemilihan", Theme.BIRU, Theme.BIRU_HOVER, Color.WHITE, Theme.BIRU, 10);
+            "Kenali kandidat", Theme.BIRU, Theme.BIRU_HOVER, Color.WHITE, Theme.BIRU, 10);
     private final Theme.TombolBulat btnHasil = new Theme.TombolBulat(
             "Lihat Hasil Pemilihan", Color.WHITE, new Color(241, 245, 249), Theme.NAVY, Theme.WARNA_GARIS, 10);
     private JButton btnKeluar;
@@ -132,9 +132,9 @@ public class AnggotaHomeFrame extends JPanel {
         blokStatus.add(lblJadwal);
 
         PanelPenting kotakPenting = new PanelPenting(
-                "<html><body style='width:265px;line-height:1.35;'><b>Penting:</b> Ketika Anda menekan tombol di bawah, "
-                        + "Anda akan masuk ke sesi pemungutan suara dengan batas waktu " + durasiTeks
-                        + " berjalan mundur (termasuk untuk membaca visi-misi paslon dan memilih).</body></html>");
+                "<html><body style='width:265px;line-height:1.35;'><b>Penting:</b> Waktu sudah berjalan sejak login. "
+                        + "Gunakan waktu maksimal " + durasiTeks
+                        + " untuk membaca profil kandidat dan mengirim pilihan.</body></html>");
 
         btnProfil.setFont(new Font("SansSerif", Font.BOLD, 14));
         btnProfil.setPreferredSize(new Dimension(200, 44));
@@ -182,10 +182,10 @@ public class AnggotaHomeFrame extends JPanel {
         kartuTataCara.add(lblJudulTata, BorderLayout.NORTH);
 
         String[] langkah = {
-                "Klik tombol 'Mulai Sesi Pemilihan' untuk masuk bilik suara.",
-                "Waktu berjalan mundur " + durasiTeks + " dimulai saat sesi dibuka.",
-                "Pelajari visi, misi, dan kontribusi pasangan calon secara singkat.",
-                "Tentukan pilihan Anda pada pasangan calon yang tersedia.",
+                "Klik 'Kenali kandidat' untuk melihat profil.",
+                "Waktu maksimal " + durasiTeks + " dihitung sejak login.",
+                "Pelajari visi, misi, dan kontribusi setiap kandidat.",
+                "Tentukan pilihan Anda pada kandidat yang tersedia.",
                 "Klik 'Ya, kirim suara' sebelum waktu habis untuk menyelesaikan."
         };
 

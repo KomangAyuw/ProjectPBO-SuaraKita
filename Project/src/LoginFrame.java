@@ -27,18 +27,8 @@ public class LoginFrame extends JPanel {
     private JButton btnGantiMode;
 
     public LoginFrame(AuthService authService, PemilihanService pemilihanService, int idPemilihan) {
-        if (authService != null) {
-            this.authService = authService;
-        } else {
-            System.out.println("AuthService tidak boleh null!");
-            this.authService = new AuthService();
-        }
-        if (pemilihanService != null) {
-            this.pemilihanService = pemilihanService;
-        } else {
-            System.out.println("PemilihanService tidak boleh null!");
-            this.pemilihanService = new PemilihanService();
-        }
+        this.authService = java.util.Objects.requireNonNull(authService);
+        this.pemilihanService = java.util.Objects.requireNonNull(pemilihanService);
         this.idPemilihan = idPemilihan;
 
         setLayout(new BorderLayout());
@@ -264,6 +254,15 @@ public class LoginFrame extends JPanel {
     }
     // logika login
     private void prosesLogin() {
+        try {
+            masuk();
+        } catch (IllegalStateException e) {
+            authService.logout();
+            JOptionPane.showMessageDialog(this, e.getMessage());
+        }
+    }
+
+    private void masuk() {
         String id = fieldId.getText().trim();
         String kunci = modeAdmin ? new String(fieldKunci.getPassword())
                                  : fieldKodeAkses.getText().trim();
@@ -284,7 +283,7 @@ public class LoginFrame extends JPanel {
         } else {
             Anggota anggota = authService.loginAnggota(id, kunci);
             if (anggota == null) {
-                lblPesan.setText("NRA tidak cocok, atau akun tidak berhak memilih.");
+                lblPesan.setText(authService.getPesanTerakhir());
                 return;
             }
             loginBerhasil(anggota);

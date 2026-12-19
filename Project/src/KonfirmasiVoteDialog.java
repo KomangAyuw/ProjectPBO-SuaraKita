@@ -29,7 +29,7 @@ public class KonfirmasiVoteDialog extends JDialog {
         JLabel lblJudul = Theme.label("Konfirmasi pilihan Anda",
                 new Font("SansSerif", Font.BOLD, 17), Theme.NAVY);
         lblJudul.setAlignmentX(Component.CENTER_ALIGNMENT);
-        JLabel lblSub = Theme.desc("Pastikan pasangan calon yang Anda pilih sudah sesuai.");
+        JLabel lblSub = Theme.desc("Pastikan kandidat yang Anda pilih sudah sesuai.");
         lblSub.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         isi.add(Box.createRigidArea(new Dimension(344, 0)));   // lebar isi dialog
@@ -71,7 +71,7 @@ public class KonfirmasiVoteDialog extends JDialog {
                 BorderFactory.createLineBorder(Theme.WARNA_GARIS, 1),
                 BorderFactory.createEmptyBorder(10, 10, 10, 10)));
 
-        JLabel badge = Theme.badge(String.format(" Paslon %02d ", kandidat.getNomorUrut()));
+        JLabel badge = Theme.badge(String.format(" Kandidat %02d ", kandidat.getNomorUrut()));
         badge.setForeground(Theme.KUNING);
         badge.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -95,7 +95,7 @@ public class KonfirmasiVoteDialog extends JDialog {
         return kartu;
     }
 
-    // Foto paslon
+    // Foto kandidat
     private JLabel buatFoto() {
         JLabel foto = new JLabel("", SwingConstants.CENTER);
         foto.setOpaque(true);

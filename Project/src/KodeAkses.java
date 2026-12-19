@@ -167,8 +167,7 @@ public class KodeAkses {
     @Override
     public String toString() {
         return "KodeAkses{" +
-                "kode='" + kode + '\'' +
-                ", nraAnggota='" + nraAnggota + '\'' +
+                "nraAnggota='" + nraAnggota + '\'' +
                 ", dibuatOlehAdmin='" + dibuatOlehAdmin + '\'' +
                 ", status=" + getStatus() +
                 ", waktuDibuat=" + waktuDibuat +

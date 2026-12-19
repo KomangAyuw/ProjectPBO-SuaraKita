@@ -1,6 +1,5 @@
 import java.awt.*;
 import java.time.LocalDateTime;
-import java.util.concurrent.TimeUnit;
 import javax.swing.*;
 
 public class MainApp {
@@ -88,39 +87,28 @@ public class MainApp {
         String namaPemilihan = (pemilihanAktif != null) ? pemilihanAktif.getNamaPemilihan() : "Pemilihan Ketua HMIF";
         int durasi = (pemilihanAktif != null) ? pemilihanAktif.getDurasiMemilih() : 120;
         boolean sesiVotingAktif = anggota.dapatMemilih() && pemilihanService.isPemilihanDibuka(idPemilihan);
-        long batasWaktuSesi = sesiVotingAktif
-                ? System.nanoTime() + TimeUnit.SECONDS.toNanos(durasi)
-                : 0L;
+        long batasWaktuSesi = authService.batasSesi();
 
         AnggotaHomeFrame home = new AnggotaHomeFrame(anggota, pemilihanService, idPemilihan);
         final boolean[] sesiBerakhir = {false};
 
-        Runnable keHasilVote = null;
-        final Runnable[] refTanganiWaktuHabis = new Runnable[1];
-        refTanganiWaktuHabis[0] = () -> {
-            if (sesiBerakhir[0] || anggota.isSudahMemilih()) {
-                return;
-            }
+        java.util.function.Consumer<HasilVoteFrame.Status> akhiri = status -> {
+            if (sesiBerakhir[0]) return;
             sesiBerakhir[0] = true;
-            anggota.tambahPercobaan();
-            if (pemilihanAktif != null && anggota.getJumlahPercobaan() >= pemilihanAktif.getMaksPercobaan()) {
-                anggota.hanguskanKode();
-            }
+            if (status == HasilVoteFrame.Status.BERHASIL) tampilkanGrafikWelcome = true;
             home.hentikanTimerSesi();
             authService.logout();
-            HasilVoteFrame hasil = new HasilVoteFrame(
-                    frameUtama,
-                    HasilVoteFrame.Status.WAKTU_HABIS,
-                    namaPemilihan,
-                    anggota.getNama(),
-                    anggota.getNra(),
-                    () -> bukaWelcome(tampilkanGrafikWelcome));
-            frameUtama.setTitle(namaPemilihan + " - Waktu Habis");
+            HasilVoteFrame hasil = new HasilVoteFrame(frameUtama, status, namaPemilihan,
+                    anggota.getNama(), anggota.getNra(), () -> bukaWelcome(tampilkanGrafikWelcome));
+            frameUtama.setTitle(namaPemilihan + " - Hasil Vote");
             tampilkanLayar("HASIL_VOTE", hasil);
         };
+        Runnable waktuHabis = () -> akhiri.accept(pemilihanService.isPemilihanDibuka(idPemilihan)
+                ? HasilVoteFrame.Status.WAKTU_HABIS : HasilVoteFrame.Status.DITUTUP);
 
         if (sesiVotingAktif) {
-            home.setBatasWaktuSesi(batasWaktuSesi, refTanganiWaktuHabis[0]);
+            home.setBatasWaktuSesi(batasWaktuSesi, waktuHabis);
+            PantauPemilihan.sesi(home, pemilihanService, idPemilihan, authService, akhiri);
         }
 
         home.setAksiKeluar(() -> {
@@ -159,7 +147,12 @@ public class MainApp {
             });
 
             if (sesiVotingAktif && !anggota.isSudahMemilih()) {
-                profil.setBatasWaktuSesi(batasWaktuSesi, refTanganiWaktuHabis[0]);
+                home.hentikanTimerSesi();
+                profil.setBatasWaktuSesi(batasWaktuSesi, waktuHabis);
+                PantauPemilihan.sesi(profil, pemilihanService, idPemilihan, authService, status -> {
+                    profil.hentikanTimerSesi();
+                    akhiri.accept(status);
+                });
             }
 
             profil.setAksiMulai(() -> {
@@ -171,33 +164,12 @@ public class MainApp {
                             idPemilihan,
                             batasWaktuSesi,
                             () -> {
-                                if (!anggota.isKodeAktif()
-                                        || (batasWaktuSesi > 0 && System.nanoTime() >= batasWaktuSesi)) {
-                                    home.hentikanTimerSesi();
-                                    authService.logout();
-                                    bukaWelcome(tampilkanGrafikWelcome);
-                                } else {
-                                    home.perbaruiStatus();
-                                    aturHasil(home, anggota);
-                                    tampilkanLayar("HOME_ANGGOTA", home);
-                                }
+                                home.hentikanTimerSesi();
+                                authService.logout();
+                                bukaWelcome(tampilkanGrafikWelcome);
                             });
-                    voting.setAksiHasilVote(status -> {
-                        if (status == HasilVoteFrame.Status.BERHASIL) {
-                            tampilkanGrafikWelcome = true;
-                        }
-                        home.hentikanTimerSesi();
-                        authService.logout();
-                        HasilVoteFrame hasil = new HasilVoteFrame(
-                                frameUtama,
-                                status,
-                                namaPemilihan,
-                                anggota.getNama(),
-                                anggota.getNra(),
-                                () -> bukaWelcome(tampilkanGrafikWelcome));
-                        frameUtama.setTitle(namaPemilihan + " - Hasil Vote");
-                        tampilkanLayar("HASIL_VOTE", hasil);
-                    });
+                    voting.setAksiHasilVote(akhiri);
+                    PantauPemilihan.sesi(voting, pemilihanService, idPemilihan, authService, voting::tampilkanHasil);
                     profil.hentikanTimerSesi();
                     frameUtama.setTitle("SuaraKita - Voting");
                     tampilkanLayar("VOTING", voting);
@@ -247,43 +219,67 @@ public class MainApp {
         });
     }
 
+    private static int persiapan() {
+        boolean perluAdmin = !KoneksiDatabase.jalankan(db -> new AdminDAO(db).tersedia());
+        int terbaru = KoneksiDatabase.jalankan(db -> new PemilihanDAO(db).terbaru());
+        if (!perluAdmin && terbaru > 0) return terbaru;
+
+        var format = AdminDashboardFrame.FORMAT_JADWAL;
+        JTextField nama = new JTextField(), user = new JTextField(), periode = new JTextField();
+        JPasswordField sandi = new JPasswordField();
+        JTextField judul = new JTextField("Pemilihan Ketua HMIF");
+        JTextField mulai = new JTextField(LocalDateTime.now().plusDays(1).format(format));
+        JTextField selesai = new JTextField(LocalDateTime.now().plusDays(1).plusHours(8).format(format));
+        JPanel form = new JPanel(new GridLayout(0, 2, 10, 8));
+        if (perluAdmin) {
+            form.add(new JLabel("Nama admin")); form.add(nama);
+            form.add(new JLabel("Username")); form.add(user);
+            form.add(new JLabel("Password")); form.add(sandi);
+        }
+        if (terbaru == 0) {
+            form.add(new JLabel("Nama pemilihan")); form.add(judul);
+            form.add(new JLabel("Periode")); form.add(periode);
+            form.add(new JLabel("Mulai (dd-MM-yyyy HH:mm)")); form.add(mulai);
+            form.add(new JLabel("Selesai (dd-MM-yyyy HH:mm)")); form.add(selesai);
+        }
+        while (JOptionPane.showConfirmDialog(null, form, "Pengaturan awal SuaraKita",
+                JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+            try {
+                String password = new String(sandi.getPassword());
+                if (perluAdmin && (nama.getText().isBlank() || user.getText().isBlank() || password.isBlank()))
+                    throw new IllegalArgumentException("Lengkapi akun admin.");
+                LocalDateTime awal = LocalDateTime.parse(mulai.getText(), format);
+                LocalDateTime akhir = LocalDateTime.parse(selesai.getText(), format);
+                if (terbaru == 0 && (periode.getText().isBlank() || judul.getText().isBlank()
+                        || !awal.isAfter(LocalDateTime.now()) || !akhir.isAfter(awal)))
+                    throw new IllegalArgumentException("Lengkapi pemilihan dan pilih jadwal mendatang untuk persiapan kandidat.");
+                return KoneksiDatabase.jalankan(db -> {
+                    if (perluAdmin) new AdminDAO(db).buat(nama.getText().trim(), user.getText().trim(), HashUtil.hash(password));
+                    if (terbaru > 0) return terbaru;
+                    return new PemilihanDAO(db).tambah(new Pemilihan(judul.getText(), periode.getText(), awal, akhir, 120));
+                });
+            } catch (java.time.format.DateTimeParseException e) {
+                JOptionPane.showMessageDialog(null, "Gunakan format dd-MM-yyyy HH:mm.");
+            } catch (IllegalArgumentException e) {
+                JOptionPane.showMessageDialog(null, e.getMessage());
+            }
+        }
+        return 0;
+    }
+
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
-            AuthService auth = new AuthService();
-            auth.tambahPengguna(new Admin(1, "admin", "Panitia HMIF", "admin123"));
-            auth.tambahPengguna(new Anggota(2, "NRA-001", "Andi Pratama", true, false));
-            auth.tambahPengguna(new Anggota(3, "NRA-002", "Bima Saputra", true, false));
-            auth.tambahPengguna(new Anggota(4, "NRA-003", "Citra Lestari", true, false));
-            auth.tambahPengguna(new Anggota(5, "NRA-004", "Daffa Nugraha", true, false));
-            auth.tambahBlacklistPimdang1("NRA-004");
-
-            PemilihanService service = new PemilihanService();
-            LocalDateTime mulai = LocalDateTime.now().plusHours(1);
-            Pemilihan pemilihan = new Pemilihan("Pemilihan Ketua HMIF 2027", "2026/2027",
-                    mulai, mulai.plusHours(8), 120);
-            pemilihan.setIdPemilihan(1);
-            service.tambahPemilihan(pemilihan);
-            VotingService voting = new VotingService(service);
-            Kandidat k1 = new Kandidat(
-                    1,
-                    "Rizky Pratama",
-                    "Mewujudkan Himpunan Mahasiswa Informatika (HMIF) yang inklusif, kolaboratif, dan unggul dalam inovasi teknologi serta tata kelola organisasi yang transparan.",
-                    "Memperkuat budaya riset dan prestasi kompetisi nasional.\nMembangun tata kelola organisasi yang transparan dan akuntabel.\nMenyelenggarakan pendampingan akademik bersama praktisi industri.",
-                    "HMIF Tech Bootcamp & Mentoring Mingguan (Divisi Keilmuan)\nPortal Transparansi Anggaran & Laporan Kegiatan (Sekretaris Umum)\nKlinik Akademik dan Bank Materi Kuliah Terbuka (Divisi Pendidikan)");
-            Kandidat k2 = new Kandidat(
-                    2,
-                    "Dimas Saputra",
-                    "Ekosistem akademik yang aktif, solid, dan responsif terhadap aspirasi seluruh mahasiswa informatika.",
-                    "Mendorong prestasi lomba tingkat nasional.\nMemperkuat sinergi alumni dan jejaring karier.\nMengoptimalkan layanan advokasi akademik mahasiswa.",
-                    "Forum Aspirasi Mahasiswa HMIF (Divisi Advokasi)\nInformatics Career & Alumni Connect (Divisi Hubungan Eksternal)\nPendampingan Tim Gemastik (Divisi Riset & Teknologi)");
-            k1.setIdKandidat(1);
-            k2.setIdKandidat(2);
-            k1.setIdPemilihan(1);
-            k2.setIdPemilihan(1);
-            voting.tambahKandidat(k1);
-            voting.tambahKandidat(k2);
-            service.aturJadwal(1, LocalDateTime.now().minusHours(1), LocalDateTime.now().plusHours(7));
-            new MainApp(auth, service, 1, voting).mulai();
+            try {
+                int id = persiapan();
+                if (id == 0) return;
+                PemilihanService jadwal = new PemilihanService();
+                AuthService auth = new AuthService(jadwal, id);
+                new MainApp(auth, jadwal, id, new VotingService(jadwal, auth, id)).mulai();
+            } catch (IllegalStateException e) {
+                JOptionPane.showMessageDialog(null, e.getMessage()
+                        + "\nPeriksa MySQL XAMPP, Connector/J dan db_suarakita.sql.",
+                        "SuaraKita", JOptionPane.ERROR_MESSAGE);
+            }
         });
     }
 }

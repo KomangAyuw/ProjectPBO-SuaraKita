@@ -45,7 +45,7 @@ public class Admin extends Pengguna {
     }
 
     public boolean cocokkanPassword(String inputPassword) {
-        return passwordHash != null && inputPassword != null && passwordHash.equals(inputPassword);
+        return HashUtil.cocok(inputPassword, passwordHash);
     }
 
     public static String generateKodeAcak(int panjang) {
@@ -90,7 +90,7 @@ public class Admin extends Pengguna {
     @Override
     public String getHakAkses() {
         return "Mengelola data anggota dan kandidat, meng-generate kode akses anggota, "
-                + "mengatur pemilihan, merilis hasil, dan mengunduh laporan.";
+                + "mengatur pemilihan, dan merilis hasil.";
     }
 
     public boolean dapatMemilih() {

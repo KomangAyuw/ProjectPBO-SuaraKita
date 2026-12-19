@@ -50,22 +50,7 @@ public class HasilGrafikPanel extends JPanel {
 
     public final void perbaruiData() {
         if (votingService != null) {
-            List<Kandidat> sumber = votingService.getKandidatPemilihan(idPemilihan);
-            List<Kandidat> salinan = new ArrayList<>();
-            for (Kandidat k : sumber) {
-                int suara = votingService.hitungSuaraPerKandidat(k.getIdKandidat());
-                salinan.add(new Kandidat(
-                        k.getIdKandidat(),
-                        k.getIdPemilihan(),
-                        k.getNomorUrut(),
-                        k.getNamaKetua(),
-                        k.getVisi(),
-                        k.getMisi(),
-                        k.getRekapKerjaNyata(),
-                        k.getFotoPath(),
-                        suara));
-            }
-            this.daftarKandidat = salinan;
+            this.daftarKandidat = votingService.rekap(idPemilihan);
         }
         repaint();
     }
@@ -98,7 +83,7 @@ public class HasilGrafikPanel extends JPanel {
         if (daftarKandidat == null || daftarKandidat.isEmpty()) {
             g2.setFont(Theme.FONT_DESC);
             g2.setColor(Theme.ABU);
-            String kosong = "Belum ada data pasangan calon.";
+            String kosong = "Belum ada data kandidat.";
             FontMetrics fm = g2.getFontMetrics();
             g2.drawString(kosong, (w - fm.stringWidth(kosong)) / 2, h / 2);
             g2.dispose();
@@ -170,7 +155,7 @@ public class HasilGrafikPanel extends JPanel {
             g2.drawString(teksJumlah, xTengah - fmNilai.stringWidth(teksJumlah) / 2, yNilai);
 
             // Label Paslon di bawah batang
-            String labelPaslon = String.format("Paslon %02d", k.getNomorUrut());
+            String labelPaslon = String.format(lebarSlot < 80 ? "%02d" : "Kandidat %02d", k.getNomorUrut());
             g2.setFont(new Font("SansSerif", Font.BOLD, 12));
             g2.setColor(Theme.NAVY);
             FontMetrics fmPaslon = g2.getFontMetrics();

@@ -150,8 +150,8 @@ public class ProfilKandidatPanel extends JPanel {
         JPanel panelJudul = new JPanel(new GridLayout(2, 1, 0, 4));
         panelJudul.setBackground(Theme.WARNA_LATAR);
 
-        JLabel lblJudul = Theme.label("Kenali Paslonmu", new Font("SansSerif", Font.BOLD, 28), Theme.NAVY);
-        JLabel lblSub = Theme.subjudul("Tinjau visi, misi, serta rekap kerja pengurus HMIF setiap paslon sebelum memulai sesi memilih.");
+        JLabel lblJudul = Theme.label("Kenali kandidat", new Font("SansSerif", Font.BOLD, 28), Theme.NAVY);
+        JLabel lblSub = Theme.subjudul("Tinjau visi, misi, dan rekam jejak setiap kandidat sebelum memilih.");
 
         panelJudul.add(lblJudul);
         panelJudul.add(lblSub);
@@ -160,7 +160,7 @@ public class ProfilKandidatPanel extends JPanel {
         if (daftarKandidat.isEmpty()) {
             Theme.PanelBulat kosong = new Theme.PanelBulat(16, Color.WHITE, Theme.WARNA_GARIS);
             kosong.setLayout(new GridBagLayout());
-            kosong.add(Theme.subjudul("Belum ada pasangan calon yang terdaftar pada pemilihan ini."));
+            kosong.add(Theme.subjudul("Belum ada kandidat yang terdaftar pada pemilihan ini."));
             konten.add(kosong, BorderLayout.CENTER);
             return konten;
         }
@@ -248,7 +248,7 @@ public class ProfilKandidatPanel extends JPanel {
         infoKandidat.add(lblJabatan);
 
         Theme.TombolBulat btnKembaliDaftar = new Theme.TombolBulat(
-                "\u2190  Kembali ke daftar paslon", Theme.BIRU, Theme.BIRU_HOVER, Color.WHITE, Theme.BIRU, 10);
+                "\u2190  Kembali ke daftar kandidat", Theme.BIRU, Theme.BIRU_HOVER, Color.WHITE, Theme.BIRU, 10);
         btnKembaliDaftar.setFont(new Font("SansSerif", Font.BOLD, 13));
         btnKembaliDaftar.setPreferredSize(new Dimension(260, 40));
         btnKembaliDaftar.addActionListener(e -> cardLayout.show(panelUtama, "DAFTAR"));
@@ -364,7 +364,7 @@ public class ProfilKandidatPanel extends JPanel {
         bungkusTombol.setOpaque(false);
         bungkusTombol.add(btnMulai);
 
-        lblInfo = Theme.desc("Waktu memilih " + formatDurasi(durasiDetik));
+        lblInfo = Theme.desc("Batas sejak login " + formatDurasi(durasiDetik));
         lblInfo.setHorizontalAlignment(SwingConstants.CENTER);
 
         footer.add(bungkusTombol, BorderLayout.CENTER);

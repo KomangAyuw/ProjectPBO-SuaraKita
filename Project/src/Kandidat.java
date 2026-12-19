@@ -130,6 +130,6 @@ public class Kandidat {
 
     @Override
     public String toString() {
-        return String.format("Paslon %02d - %s", nomorUrut, getNamaKetua());
+        return String.format("Kandidat %02d - %s", nomorUrut, getNamaKetua());
     }
 }
