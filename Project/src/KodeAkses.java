@@ -1,9 +1,7 @@
-import java.security.SecureRandom;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import java.security.SecureRandom; // Menghasilkan karakter acak dengan tingkat keamanan lebih tinggi dibanding Random
+import java.time.LocalDateTime; // Mencatat waktu pembuatan, penggunaan, dan kadaluarsa kode akses
 
 public class KodeAkses {
-    
 
     public enum Status {
         AKTIF,
@@ -12,11 +10,11 @@ public class KodeAkses {
         KADALUARSA
     }
 
-    private static final String KARAKTER_KODE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final String KARAKTER_KODE = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
     public static final int PANJANG_DEFAULT = 6;
+    public static final int MASA_BERLAKU_MENIT_DEFAULT = 5;
+
     private static final SecureRandom RANDOM = new SecureRandom();
-    private static final DateTimeFormatter FORMAT_WAKTU =
-            DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss");
 
     private String kode;
     private String nraAnggota;
@@ -27,23 +25,27 @@ public class KodeAkses {
     private Status status;
 
     public KodeAkses(String nraAnggota, String dibuatOlehAdmin) {
-        this(generateKodeAcak(PANJANG_DEFAULT), nraAnggota, dibuatOlehAdmin,
-                LocalDateTime.now(), null);
+        this(generateKodeAcak(), nraAnggota, dibuatOlehAdmin, LocalDateTime.now(), MASA_BERLAKU_MENIT_DEFAULT);
     }
 
     public KodeAkses(String nraAnggota, String dibuatOlehAdmin, int masaBerlakuMenit) {
-        this(generateKodeAcak(PANJANG_DEFAULT), nraAnggota, dibuatOlehAdmin,
-                LocalDateTime.now(),
-                masaBerlakuMenit > 0 ? LocalDateTime.now().plusMinutes(masaBerlakuMenit) : null);
+        this(generateKodeAcak(), nraAnggota, dibuatOlehAdmin, LocalDateTime.now(), masaBerlakuMenit);
+    }
+
+    public KodeAkses(String kode, String nraAnggota, String dibuatOlehAdmin, LocalDateTime waktuDibuat) {
+        this(kode, nraAnggota, dibuatOlehAdmin, waktuDibuat, MASA_BERLAKU_MENIT_DEFAULT);
     }
 
     public KodeAkses(String kode, String nraAnggota, String dibuatOlehAdmin,
-                     LocalDateTime waktuDibuat, LocalDateTime waktuKadaluarsa) {
+                     LocalDateTime waktuDibuat, int masaBerlakuMenit) {
         setKode(kode);
         setNraAnggota(nraAnggota);
         setDibuatOlehAdmin(dibuatOlehAdmin);
+
         this.waktuDibuat = (waktuDibuat != null) ? waktuDibuat : LocalDateTime.now();
-        this.waktuKadaluarsa = waktuKadaluarsa;
+        int menit = (masaBerlakuMenit > 0) ? masaBerlakuMenit : MASA_BERLAKU_MENIT_DEFAULT;
+        this.waktuKadaluarsa = this.waktuDibuat.plusMinutes(menit);
+        this.waktuDigunakan = null;
         this.status = Status.AKTIF;
     }
 
@@ -90,7 +92,8 @@ public class KodeAkses {
     }
 
     public final void setDibuatOlehAdmin(String dibuatOlehAdmin) {
-        this.dibuatOlehAdmin = (dibuatOlehAdmin == null || dibuatOlehAdmin.trim().isEmpty())
+        this.dibuatOlehAdmin =
+                (dibuatOlehAdmin == null || dibuatOlehAdmin.trim().isEmpty())
                 ? "admin" : dibuatOlehAdmin.trim();
     }
 
@@ -122,6 +125,10 @@ public class KodeAkses {
         return status;
     }
 
+    public boolean isKadaluarsa() {
+        return getStatus() == Status.KADALUARSA;
+    }
+
     public boolean isAktif() {
         return isAktif(LocalDateTime.now());
     }
@@ -149,16 +156,12 @@ public class KodeAkses {
         return true;
     }
 
-    public void hanguskan() {
-        if (this.status == Status.AKTIF) {
-            this.status = Status.HANGUS;
+    public boolean hanguskan() {
+        if (getStatus() != Status.AKTIF) {
+            return false;
         }
-    }
-
-    public String getRingkasan() {
-        String dibuat = (waktuDibuat == null) ? "-" : waktuDibuat.format(FORMAT_WAKTU);
-        return String.format("Kode: %s | NRA: %s | Status: %s | Dibuat: %s (%s)",
-                kode, nraAnggota, getStatus(), dibuat, dibuatOlehAdmin);
+        this.status = Status.HANGUS;
+        return true;
     }
 
     @Override
@@ -169,6 +172,8 @@ public class KodeAkses {
                 ", dibuatOlehAdmin='" + dibuatOlehAdmin + '\'' +
                 ", status=" + getStatus() +
                 ", waktuDibuat=" + waktuDibuat +
+                ", waktuKadaluarsa=" + waktuKadaluarsa +
+                ", waktuDigunakan=" + waktuDigunakan +
                 '}';
     }
 }

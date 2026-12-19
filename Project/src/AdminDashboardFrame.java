@@ -4,7 +4,7 @@ import java.time.format.DateTimeFormatter;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 
-public class AdminDashboardFrame extends JFrame {
+public class AdminDashboardFrame extends JPanel {
     private final Admin admin;
     private final AuthService auth;
     private final PemilihanService jadwal;
@@ -27,11 +27,8 @@ public class AdminDashboardFrame extends JFrame {
         this.voting = voting;
         this.id = id;
         this.keluar = keluar;
-        setTitle("SuaraKita - Dashboard Admin");
-        setSize(1080, 680);
-        setMinimumSize(new Dimension(800, 540));
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        setLayout(new BorderLayout());
+        setBackground(Theme.WARNA_LATAR);
         JPanel sidebar = new JPanel();
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
         sidebar.setBackground(Theme.NAVY);
@@ -49,14 +46,9 @@ public class AdminDashboardFrame extends JFrame {
         sidebar.add(Box.createVerticalGlue());
         sidebar.add(tombol("Keluar", Theme.KUNING, Theme.NAVY, () -> {
             auth.logout();
-            dispose();
             if (keluar != null) keluar.run();
         }));
-        JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(Color.WHITE);
-        header.setBorder(BorderFactory.createEmptyBorder(12, 20, 12, 20));
-        header.add(Theme.nama("Panel Administrasi"), BorderLayout.WEST);
-        header.add(Theme.desc(admin.getNama()), BorderLayout.EAST);
+        JPanel header = Theme.buatBanner("Panel Administrasi", admin.getNama());
         add(sidebar, BorderLayout.WEST);
         add(header, BorderLayout.NORTH);
         add(isi, BorderLayout.CENTER);
@@ -158,7 +150,7 @@ public class AdminDashboardFrame extends JFrame {
 
     private JPanel dashboard() {
         JPanel p = kolom();
-        p.add(Box.createVerticalStrut(16));
+        p.add(Box.createVerticalStrut(12));
         int total = 0;
         int sudah = 0;
         int belum = 0;
@@ -166,34 +158,63 @@ public class AdminDashboardFrame extends JFrame {
             total++;
             if (a.isSudahMemilih()) sudah++; else if (a.dapatMemilih() && !auth.cekBlacklistPimdang1(a)) belum++;
         }
-        JPanel statistik = new JPanel(new GridLayout(2, 2, 12, 12));
+        JPanel statistik = new JPanel(new GridLayout(1, 4, 12, 12));
         statistik.setOpaque(false);
         statistik.add(kartu("Total anggota", "" + total));
         statistik.add(kartu("Total kandidat", "" + voting.getKandidatPemilihan(id).size()));
         statistik.add(kartu("Sudah memilih", "" + sudah));
         statistik.add(kartu("Belum memilih (berhak)", "" + belum));
         statistik.setAlignmentX(Component.LEFT_ALIGNMENT);
-        statistik.setMaximumSize(new Dimension(Integer.MAX_VALUE, 220));
-        statistik.setPreferredSize(new Dimension(600, 200));
+        statistik.setMaximumSize(new Dimension(Integer.MAX_VALUE, 108));
+        statistik.setPreferredSize(new Dimension(600, 108));
         p.add(statistik);
-        p.add(Box.createVerticalStrut(24));
-        p.add(Theme.nama(pemilihan().getNamaPemilihan()));
-        p.add(Box.createVerticalStrut(12));
-        p.add(Theme.desc("Status: " + jadwal.getStatus(id)));
-        p.add(Box.createVerticalStrut(8));
-        p.add(Theme.desc(pemilihan().getRingkasanJadwal()));
-        p.add(Box.createVerticalStrut(8));
-        p.add(Theme.desc("Mode: " + pemilihan().getModeStatus()));
-        p.add(Box.createVerticalStrut(8));
-        p.add(Theme.desc("Hasil: " + (pemilihan().isHasilDirilis() ? "Dirilis" : "Belum dirilis")));
-        p.add(Box.createVerticalStrut(16));
-        JPanel barAksi = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-        barAksi.setOpaque(false);
-        barAksi.setAlignmentX(Component.LEFT_ALIGNMENT);
-        barAksi.add(tombol("Segarkan", () -> tampil(halaman)));
-        barAksi.add(tombol("Generate Kode Akses (NRA)", Theme.KUNING, Theme.NAVY, this::dialogGenerateKodeByNra));
-        barAksi.setMaximumSize(new Dimension(Integer.MAX_VALUE, 48));
-        p.add(barAksi);
+        p.add(Box.createVerticalStrut(18));
+
+        JPanel bawah = new JPanel(new GridBagLayout());
+        bawah.setOpaque(false);
+        bawah.setAlignmentX(Component.LEFT_ALIGNMENT);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridy = 0;
+        gbc.fill = GridBagConstraints.BOTH;
+        gbc.weighty = 1.0;
+
+        JPanel kartuInfo = new JPanel(new BorderLayout(0, 14));
+        kartuInfo.setBackground(Color.WHITE);
+        kartuInfo.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.WARNA_GARIS, 1),
+                BorderFactory.createEmptyBorder(18, 20, 18, 20)));
+
+        JPanel daftarInfo = new JPanel(new GridLayout(0, 1, 0, 6));
+        daftarInfo.setOpaque(false);
+        daftarInfo.add(Theme.nama(pemilihan().getNamaPemilihan()));
+        daftarInfo.add(Theme.desc("Status: " + jadwal.getStatus(id)));
+        daftarInfo.add(Theme.desc(pemilihan().getRingkasanJadwal()));
+        daftarInfo.add(Theme.desc("Hasil: " + (pemilihan().isHasilDirilis() ? "Dirilis" : "Belum dirilis")));
+
+        JPanel daftarTombol = new JPanel(new GridLayout(2, 1, 0, 8));
+        daftarTombol.setOpaque(false);
+        daftarTombol.add(tombol("Generate Kode Akses (NRA)", Theme.KUNING, Theme.NAVY, this::dialogGenerateKodeByNra));
+        daftarTombol.add(tombol("Segarkan", () -> tampil(halaman)));
+
+        kartuInfo.add(daftarInfo, BorderLayout.NORTH);
+        kartuInfo.add(daftarTombol, BorderLayout.SOUTH);
+
+        HasilGrafikPanel grafikDashboard = new HasilGrafikPanel(voting, id);
+        grafikDashboard.setJudulGrafik("Grafik Perolehan Suara Sementara");
+        grafikDashboard.setPreferredSize(new Dimension(420, 310));
+
+        gbc.gridx = 0;
+        gbc.weightx = 0.45;
+        gbc.insets = new Insets(0, 0, 0, 14);
+        bawah.add(kartuInfo, gbc);
+
+        gbc.gridx = 1;
+        gbc.weightx = 0.55;
+        gbc.insets = new Insets(0, 0, 0, 0);
+        bawah.add(grafikDashboard, gbc);
+
+        bawah.setMaximumSize(new Dimension(Integer.MAX_VALUE, 340));
+        p.add(bawah);
         p.add(Box.createVerticalGlue());
         return p;
     }
@@ -227,6 +248,17 @@ public class AdminDashboardFrame extends JFrame {
 
     private boolean belumMulai() {
         return jadwal.getStatus(id) == Pemilihan.Status.BELUM_DIMULAI && !pemilihan().isHasilDirilis() && voting.hitungTotalSuara(id) == 0;
+    }
+
+    private boolean bisaKelolaKandidat() {
+        return pemilihan() != null
+                && !pemilihan().isHasilDirilis()
+                && voting.hitungTotalSuara(id) == 0;
+    }
+
+    private boolean bisaKelolaAnggota() {
+        return pemilihan() != null
+                && !pemilihan().isHasilDirilis();
     }
 
     private boolean konfirmasi(String teks) {
@@ -268,8 +300,8 @@ public class AdminDashboardFrame extends JFrame {
                 return;
             }
             Anggota a = list.get(t.getSelectedRow());
-            if (!belumMulai() || a.isSudahMemilih()) {
-                pesan("Hapus hanya sebelum pemilihan dimulai.");
+            if (!bisaKelolaAnggota() || a.isSudahMemilih()) {
+                pesan("Anggota yang sudah memilih atau setelah pemilihan ditutup tidak dapat dihapus.");
                 return;
             }
             if (konfirmasi("Hapus anggota ini?")) {
@@ -321,14 +353,20 @@ public class AdminDashboardFrame extends JFrame {
         JLabel lblKode = Theme.label("KODE AKSES: " + ka.getKode(),
                 new Font("Monospaced", Font.BOLD, 22), Theme.NAVY);
         info.add(lblKode);
+        info.add(Box.createVerticalStrut(6));
+        info.add(Theme.desc("Berlaku selama " + KodeAkses.MASA_BERLAKU_MENIT_DEFAULT + " menit."));
         JOptionPane.showMessageDialog(this, info, "Kode Akses Berhasil Dibuat",
                 JOptionPane.INFORMATION_MESSAGE);
         tampil(halaman);
     }
 
     private void formAnggota(Anggota a) {
-        if (!belumMulai()) {
-            pesan("Data identitas hanya dapat dikelola sebelum pemilihan dimulai.");
+        if (!bisaKelolaAnggota()) {
+            pesan("Data anggota tidak dapat diubah setelah pemilihan ditutup atau hasil dirilis.");
+            return;
+        }
+        if (a != null && a.isSudahMemilih()) {
+            pesan("Data anggota yang sudah memilih tidak dapat diubah.");
             return;
         }
         JTextField nra = new JTextField(a == null ? "" : a.getNra());
@@ -380,8 +418,8 @@ public class AdminDashboardFrame extends JFrame {
                 pesan("Pilih kandidat.");
                 return;
             }
-            if (!belumMulai()) {
-                pesan("Kandidat hanya dapat dihapus sebelum pemilihan dimulai.");
+            if (!bisaKelolaKandidat()) {
+                pesan("Kandidat tidak dapat dihapus setelah ada suara masuk atau hasil dirilis.");
                 return;
             }
             if (konfirmasi("Hapus kandidat?")) {
@@ -392,8 +430,8 @@ public class AdminDashboardFrame extends JFrame {
     }
 
     private void formKandidat(Kandidat k) {
-        if (!belumMulai()) {
-            pesan("Kandidat hanya dapat dikelola sebelum pemilihan dimulai.");
+        if (!bisaKelolaKandidat()) {
+            pesan("Kandidat tidak dapat dikelola setelah ada suara masuk atau hasil dirilis.");
             return;
         }
         JTextField urut = new JTextField(k == null ? "" : String.valueOf(k.getNomorUrut()));
@@ -445,7 +483,7 @@ public class AdminDashboardFrame extends JFrame {
             k.setIdPemilihan(id);
             k.setFotoPath(foto.getText());
             if (!voting.tambahKandidat(k)) {
-                pesan("Gagal menambah kandidat.");
+                pesan(voting.getPesanTerakhir().isEmpty() ? "Gagal menambah kandidat." : voting.getPesanTerakhir());
                 return;
             }
         } else {
@@ -521,34 +559,22 @@ public class AdminDashboardFrame extends JFrame {
         kartuForm.setMaximumSize(new Dimension(Integer.MAX_VALUE, kartuForm.getPreferredSize().height));
         panel.add(kartuForm);
         panel.add(Box.createVerticalStrut(24));
-        panel.add(Theme.nama("Status: " + jadwal.getStatus(id) + " | " + p.getModeStatus()));
+        panel.add(Theme.nama("Status: " + jadwal.getStatus(id)));
         panel.add(Box.createVerticalStrut(12));
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
         bar.setOpaque(false);
         bar.setAlignmentX(Component.LEFT_ALIGNMENT);
-        bar.add(tombol("Buka manual", () -> {
+        bar.add(tombol("Buka", () -> {
             if (!p.isHasilDirilis() && konfirmasi("Buka pemilihan?")) {
                 jadwal.bukaPemilihan(id);
                 tampil(halaman);
             }
         }));
-        bar.add(tombol("Tutup manual", () -> {
+        bar.add(tombol("Tutup", () -> {
             if (!p.isHasilDirilis() && konfirmasi("Tutup pemilihan?")) {
                 jadwal.tutupPemilihan(id);
                 tampil(halaman);
             }
-        }));
-        bar.add(tombol("Mode otomatis", () -> {
-            if (p.isHasilDirilis()) {
-                pesan("Hasil telah dirilis.");
-                return;
-            }
-            if (jadwal.getStatus(id) != Pemilihan.Status.BELUM_DIMULAI && LocalDateTime.now().isBefore(p.getWaktuMulai())) {
-                pesan("Tidak dapat kembali ke masa persiapan.");
-                return;
-            }
-            jadwal.kembaliKeJadwal(id);
-            tampil(halaman);
         }));
         bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, bar.getPreferredSize().height));
         panel.add(bar);
@@ -568,6 +594,13 @@ public class AdminDashboardFrame extends JFrame {
         int total = voting.hitungTotalSuara(id);
         p.add(Theme.nama("Total suara sah: " + total));
         p.add(Box.createVerticalStrut(12));
+        HasilGrafikPanel grafikHasil = new HasilGrafikPanel(voting, id);
+        grafikHasil.setJudulGrafik("Grafik Hasil Pemilihan");
+        grafikHasil.setAlignmentX(Component.LEFT_ALIGNMENT);
+        grafikHasil.setPreferredSize(new Dimension(600, 270));
+        grafikHasil.setMaximumSize(new Dimension(Integer.MAX_VALUE, 270));
+        p.add(grafikHasil);
+        p.add(Box.createVerticalStrut(16));
         for (Kandidat k : voting.getHasil(admin, id)) {
             int suara = k.getJumlahSuara();
             int persen = total == 0 ? 0 : (int)Math.round(suara * 100.0 / total);

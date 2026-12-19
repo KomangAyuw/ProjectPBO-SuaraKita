@@ -5,10 +5,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import javax.swing.*;
 
-public class WelcomeFrame extends JFrame {
+public class WelcomeFrame extends JPanel {
 
-    private static final String FILE_HERO = "welcome-hero.jpg";
-    private static final String[] FOLDER_ASSETS = {"Assets", "assets", "Project/Assets", "../Assets"};
+    private static final String PATH_HERO = "Assets//welcomepng.jpg";
     private static final String NAMA_HIMPUNAN = "HMIF";
     private static final String LABEL_PERIODE = "HMIF 2027";
 
@@ -17,7 +16,9 @@ public class WelcomeFrame extends JFrame {
             DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm", Locale.forLanguageTag("id-ID"));
 
     private PemilihanService pemilihanService;
+    private VotingService votingService;
     private int idPemilihan;
+    private boolean tampilkanGrafik;
     private Runnable aksiMulai;
     private ImageIcon iconLogo;
     private ImageIcon iconKalender;
@@ -26,46 +27,45 @@ public class WelcomeFrame extends JFrame {
     private ImageIcon iconPilih;
 
     public WelcomeFrame(PemilihanService pemilihanService, int idPemilihan) {
+        this(pemilihanService, null, idPemilihan, false);
+    }
+
+    public WelcomeFrame(PemilihanService pemilihanService,
+                        VotingService votingService,
+                        int idPemilihan,
+                        boolean tampilkanGrafik) {
         if (pemilihanService != null) {
             this.pemilihanService = pemilihanService;
         } else {
             System.out.println("PemilihanService tidak boleh null!");
             this.pemilihanService = new PemilihanService();
         }
+        this.votingService = votingService;
         this.idPemilihan = idPemilihan;
-        iconLogo = new ImageIcon("Assets/logo.png");
-        iconKalender = new ImageIcon("Assets/ikon-kalender.png");
-        iconMasuk = new ImageIcon("Assets/ikon-masuk.png");
-        iconPaslon = new ImageIcon("Assets/ikon-paslon.png");
-        iconPilih = new ImageIcon("Assets/ikon-pilih.png");
+        this.tampilkanGrafik = tampilkanGrafik;
+        iconLogo = muatIkon("Assets/logo.png");
+        iconKalender = muatIkon("Assets/ikon-kalender.png");
+        iconMasuk = muatIkon("Assets/ikon-masuk.png");
+        iconPaslon = muatIkon("Assets/ikon-paslon.png");
+        iconPilih = muatIkon("Assets/ikon-pilih.png");
 
-        setTitle("SuaraKita");
-        setSize(960, 620);
-        setMinimumSize(new Dimension(800, 540));
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setContentPane(buatLatar());
+        setLayout(new BorderLayout(0, 24));
+        setBorder(BorderFactory.createEmptyBorder(22, 56, 28, 56));
+        add(buatHeader(), BorderLayout.NORTH);
+        add(buatHero(), BorderLayout.CENTER);
+        add(buatLangkah(), BorderLayout.SOUTH);
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        Graphics2D g2 = (Graphics2D) g;
+        g2.setPaint(new GradientPaint(0, 0, Theme.NAVY, getWidth(), getHeight(), BIRU_TERANG));
+        g2.fillRect(0, 0, getWidth(), getHeight());
     }
 
     public void setAksiMulai(Runnable aksiMulai) {
         this.aksiMulai = aksiMulai;
-    }
-
-    private JPanel buatLatar() {
-        JPanel latar = new JPanel(new BorderLayout(0, 24)) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2 = (Graphics2D) g;
-                g2.setPaint(new GradientPaint(0, 0, Theme.NAVY, getWidth(), getHeight(), BIRU_TERANG));
-                g2.fillRect(0, 0, getWidth(), getHeight());
-            }
-        };
-        latar.setBorder(BorderFactory.createEmptyBorder(22, 56, 28, 56));
-        latar.add(buatHeader(), BorderLayout.NORTH);
-        latar.add(buatHero(), BorderLayout.CENTER);
-        latar.add(buatLangkah(), BorderLayout.SOUTH);
-        return latar;
     }
 
     private JPanel buatHeader() {
@@ -80,11 +80,19 @@ public class WelcomeFrame extends JFrame {
 
         JPanel kiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         kiri.setOpaque(false);
-        kiri.add(new JLabel(iconLogo));
+        if (iconLogo != null) {
+            kiri.add(new JLabel(iconLogo));
+        } else {
+            Theme.PillLabel sk = new Theme.PillLabel("SK", Theme.KUNING, Theme.NAVY, 10);
+            sk.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+            kiri.add(sk);
+        }
         kiri.add(teksLogo);
 
         PanelBulat status = new PanelBulat(new FlowLayout(FlowLayout.CENTER, 8, 7), Color.WHITE, 30);
-        status.add(new JLabel(iconKalender));
+        if (iconKalender != null) {
+            status.add(new JLabel(iconKalender));
+        }
         status.add(Theme.label(teksStatus(), new Font("SansSerif", Font.BOLD, 11), Theme.NAVY));
 
         header.add(kiri, BorderLayout.WEST);
@@ -117,7 +125,11 @@ public class WelcomeFrame extends JFrame {
         JPanel hero = new JPanel(new GridLayout(1, 2, 48, 0));
         hero.setOpaque(false);
         hero.add(buatTeksHero());
-        hero.add(new GambarHero(muatGambar(FILE_HERO), "Letakkan gambar di folder Assets: " + FILE_HERO));
+        if (tampilkanGrafik && votingService != null) {
+            hero.add(new HasilGrafikPanel(votingService, idPemilihan));
+        } else {
+            hero.add(new GambarHero(muatIkon(PATH_HERO), "Gambar tidak ditemukan: " + PATH_HERO));
+        }
         return hero;
     }
 
@@ -132,41 +144,23 @@ public class WelcomeFrame extends JFrame {
                 "Kenali paslonmu, lalu tentukan pilihan demi masa depan himpunan",
                 new Font("SansSerif", Font.PLAIN, 14), new Color(222, 230, 255), 3);
 
-        JButton btnMulai = new JButton("Mulai  \u2192");
-        btnMulai.setBackground(Theme.KUNING);
-        btnMulai.setForeground(Theme.NAVY);
+        Theme.TombolBulat btnMulai = new Theme.TombolBulat(
+                "Mulai", Theme.KUNING, Theme.KUNING_HOVER, Theme.NAVY, Theme.KUNING, 10);
         btnMulai.setFont(Theme.FONT_TOMBOL);
-        btnMulai.setOpaque(true);
-        btnMulai.setBorderPainted(false);
-        btnMulai.setFocusPainted(false);
-        btnMulai.setPreferredSize(new Dimension(120, 40));
-        btnMulai.setMaximumSize(new Dimension(120, 40));
+        btnMulai.setPreferredSize(new Dimension(280, 44));
+        btnMulai.setMaximumSize(new Dimension(320, 44));
+        btnMulai.setAlignmentX(Component.LEFT_ALIGNMENT);
         btnMulai.addActionListener(e -> {
             if (aksiMulai != null) {
                 aksiMulai.run();
-            } else {
-                System.out.println("Tombol Mulai belum dihubungkan ke LoginFrame.");
             }
         });
 
-        JButton btnCara = new JButton("Cara memilih");
-        btnCara.setForeground(Color.WHITE);
-        btnCara.setFont(Theme.FONT_TOMBOL);
-        btnCara.setOpaque(false);
-        btnCara.setContentAreaFilled(false);
-        btnCara.setFocusPainted(false);
-        btnCara.setBorder(BorderFactory.createLineBorder(new Color(255, 255, 255, 150), 1));
-        btnCara.setPreferredSize(new Dimension(140, 40));
-        btnCara.setMaximumSize(new Dimension(140, 40));
-        btnCara.addActionListener(e -> tampilkanCaraMemilih());
-
-        JPanel tombol = new JPanel();
-        tombol.setLayout(new BoxLayout(tombol, BoxLayout.X_AXIS));
+        JPanel tombol = new JPanel(new BorderLayout());
         tombol.setOpaque(false);
         tombol.setAlignmentX(Component.LEFT_ALIGNMENT);
-        tombol.add(btnMulai);
-        tombol.add(Box.createHorizontalStrut(12));
-        tombol.add(btnCara);
+        tombol.setMaximumSize(new Dimension(320, 44));
+        tombol.add(btnMulai, BorderLayout.CENTER);
 
         JPanel teks = new JPanel();
         teks.setLayout(new BoxLayout(teks, BoxLayout.Y_AXIS));
@@ -181,21 +175,12 @@ public class WelcomeFrame extends JFrame {
         return teks;
     }
 
-    private void tampilkanCaraMemilih() {
-        StringBuilder isi = new StringBuilder();
-        for (String[] langkah : daftarLangkah()) {
-            isi.append(langkah[0]).append("\n").append(langkah[1]).append("\n\n");
-        }
-        isi.append("Pilihan yang sudah dikirim tidak dapat diubah.");
-        JOptionPane.showMessageDialog(this, isi.toString(), "Cara memilih", JOptionPane.INFORMATION_MESSAGE);
-    }
-
     private String[][] daftarLangkah() {
         Pemilihan p = pemilihanService.cariPemilihan(idPemilihan);
-        int durasi = (p != null) ? p.getDurasiMemilih() : 300;
+        int durasi = (p != null) ? p.getDurasiMemilih() : 120;
         return new String[][]{
-                {"1. Masuk", "Gunakan NIM dan kode NRA anggota aktif."},
-                {"2. Kenali paslon", "Pelajari visi, misi, dan program kerja paslon."},
+                {"1. Masuk", "Minta kode akses dari admin dengan NRA, lalu login."},
+                {"2. Kenali paslon", "Pelajari visi, misi, dan rekap kerja paslon."},
                 {"3. Pilih", "Kirim pilihan Anda dalam batas waktu " + teksDurasi(durasi) + "."}
         };
     }
@@ -233,22 +218,20 @@ public class WelcomeFrame extends JFrame {
         teks.add(Box.createVerticalStrut(3));
         teks.add(desc);
 
-        kartu.add(new JLabel(ikon), BorderLayout.WEST);
+        if (ikon != null) {
+            kartu.add(new JLabel(ikon), BorderLayout.WEST);
+        }
         kartu.add(teks, BorderLayout.CENTER);
         return kartu;
     }
-    // muat gambar
-    private static ImageIcon muatGambar(String namaFile) {
-        for (String folder : FOLDER_ASSETS) {
-            File file = new File(folder, namaFile);
-            if (file.isFile()) {
-                ImageIcon icon = new ImageIcon(file.getAbsolutePath());
-                if (icon.getIconWidth() > 0) {
-                    return icon;
-                }
-            }
+
+    private ImageIcon muatIkon(String path) {
+        File file = new File(path);
+        if (!file.isFile()) {
+            return null;
         }
-        return null;
+        ImageIcon icon = new ImageIcon(file.getAbsolutePath());
+        return (icon.getIconWidth() > 0) ? icon : null;
     }
 
     // Panel dengan sudut membulat.
@@ -355,8 +338,5 @@ public class WelcomeFrame extends JFrame {
             }
             g2.dispose();
         }
-    }
-    public static void main(String[] args) {
-        MainApp.main(args);
     }
 }

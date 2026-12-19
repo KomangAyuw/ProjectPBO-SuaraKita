@@ -61,8 +61,13 @@ public class Admin extends Pengguna {
             System.out.println("Anggota tidak memenuhi syarat atau sudah memilih.");
             return null;
         }
+        if (anggota.isKodeAktif()) {
+            anggota.hanguskanKode();
+        }
         KodeAkses kodeAkses = new KodeAkses(anggota.getNra(), username);
-        anggota.terimaKodeAkses(kodeAkses);
+        if (!anggota.terimaKodeAkses(kodeAkses)) {
+            return null;
+        }
         return kodeAkses;
     }
 

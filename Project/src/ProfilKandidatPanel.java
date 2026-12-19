@@ -1,41 +1,117 @@
 import java.awt.*;
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.*;
 
-public class ProfilKandidatPanel extends JFrame {
+public class ProfilKandidatPanel extends JPanel {
 
     private final List<Kandidat> daftarKandidat;
     private final String namaPemilihan;
+    private final String infoPemilih;
     private final int durasiDetik;
 
-    private JPanel panelKartu;
+    private final CardLayout cardLayout = new CardLayout();
+    private final JPanel panelUtama = new JPanel(cardLayout);
+    private final JPanel containerDetail = new JPanel(new BorderLayout());
+
     private JButton btnMulai;
     private JLabel lblInfo;
+    private Theme.PillLabel pillTimer;
     private Runnable aksiMulai;
     private Runnable aksiKembali;
+    private Runnable aksiKeluar;
+
+    private Timer timerSesi;
+    private long batasWaktuSesiNanos;
+    private Runnable aksiWaktuHabis;
+    private boolean waktuHabisDiproses = false;
 
     public ProfilKandidatPanel(List<Kandidat> daftarKandidat) {
-        this(daftarKandidat, "Pemilihan Ketua HMIF", null, 300);
+        this(daftarKandidat, "Pemilihan Ketua HMIF", null, 120);
+    }
+
+    public ProfilKandidatPanel(List<Kandidat> daftarKandidat, String namaPemilihan, int durasiDetik) {
+        this(daftarKandidat, namaPemilihan, null, durasiDetik);
     }
 
     public ProfilKandidatPanel(List<Kandidat> daftarKandidat, String namaPemilihan, String infoPemilih, int durasiDetik) {
         this.daftarKandidat = (daftarKandidat != null) ? new ArrayList<>(daftarKandidat) : new ArrayList<>();
         this.namaPemilihan = (namaPemilihan != null && !namaPemilihan.trim().isEmpty())
                 ? namaPemilihan.trim() : "Pemilihan Ketua HMIF";
-        this.durasiDetik = (durasiDetik > 0) ? durasiDetik : 300;
+        this.infoPemilih = (infoPemilih != null && !infoPemilih.trim().isEmpty())
+                ? infoPemilih.trim() : null;
+        this.durasiDetik = (durasiDetik > 0) ? durasiDetik : 120;
 
-        setTitle("SuaraKita - " + this.namaPemilihan);
-        setSize(960, 640);
-        setMinimumSize(new Dimension(760, 520));
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLayout(new BorderLayout());
-        getContentPane().setBackground(Theme.WARNA_LATAR);
+        setBackground(Theme.WARNA_LATAR);
 
-        add(buatKontenDaftarKandidat(), BorderLayout.CENTER);
-        add(buatFooter(), BorderLayout.SOUTH);
+        pillTimer = new Theme.PillLabel("", Theme.PILL_BIRU_MUDA, Theme.BIRU, 12);
+        pillTimer.setVisible(false);
+
+        JButton btnKeluarBanner = Theme.buatTombolKeluar(() -> {
+            hentikanTimerSesi();
+            if (aksiKeluar != null) {
+                aksiKeluar.run();
+            } else if (aksiKembali != null) {
+                aksiKembali.run();
+            }
+        });
+
+        add(Theme.buatBanner(this.namaPemilihan, this.infoPemilih, pillTimer, btnKeluarBanner), BorderLayout.NORTH);
+
+        panelUtama.setBackground(Theme.WARNA_LATAR);
+        panelUtama.add(buatHalamanDaftar(), "DAFTAR");
+        containerDetail.setBackground(Theme.WARNA_LATAR);
+        panelUtama.add(containerDetail, "DETAIL");
+        add(panelUtama, BorderLayout.CENTER);
+    }
+
+    public void setBatasWaktuSesi(long batasWaktuNanos, Runnable aksiWaktuHabis) {
+        hentikanTimerSesi();
+        this.batasWaktuSesiNanos = batasWaktuNanos;
+        this.aksiWaktuHabis = aksiWaktuHabis;
+        this.waktuHabisDiproses = false;
+        if (batasWaktuNanos <= 0) {
+            pillTimer.setVisible(false);
+            return;
+        }
+        pillTimer.setVisible(true);
+        timerSesi = new Timer(250, e -> perbaruiTimerSesi());
+        perbaruiTimerSesi();
+        if (!waktuHabisDiproses) {
+            timerSesi.start();
+        }
+    }
+
+    public void hentikanTimerSesi() {
+        if (timerSesi != null) {
+            timerSesi.stop();
+            timerSesi = null;
+        }
+    }
+
+    private void perbaruiTimerSesi() {
+        if (waktuHabisDiproses || batasWaktuSesiNanos <= 0) {
+            return;
+        }
+        long nanos = batasWaktuSesiNanos - System.nanoTime();
+        long sisa = nanos <= 0 ? 0 : (nanos + 999999999L) / 1000000000L;
+        String teksSisa = String.format("Sisa waktu %02d:%02d", sisa / 60, sisa % 60);
+        pillTimer.setText(teksSisa);
+        if (sisa <= 30) {
+            pillTimer.setWarnaLatar(Theme.PILL_KUNING_MUDA);
+            pillTimer.setForeground(Theme.TEKS_KUNING_TUA);
+        } else {
+            pillTimer.setWarnaLatar(Theme.PILL_BIRU_MUDA);
+            pillTimer.setForeground(Theme.BIRU);
+        }
+        if (sisa == 0 && isShowing()) {
+            waktuHabisDiproses = true;
+            hentikanTimerSesi();
+            if (aksiWaktuHabis != null) {
+                aksiWaktuHabis.run();
+            }
+        }
     }
 
     public void setAksiMulai(Runnable aksiMulai) {
@@ -46,6 +122,10 @@ public class ProfilKandidatPanel extends JFrame {
         this.aksiKembali = aksiKembali;
     }
 
+    public void setAksiKeluar(Runnable aksiKeluar) {
+        this.aksiKeluar = aksiKeluar;
+    }
+
     public void setStatusMemilih(boolean bolehMulai, String keterangan) {
         boolean adaKandidat = !daftarKandidat.isEmpty();
         btnMulai.setEnabled(bolehMulai && adaKandidat);
@@ -54,42 +134,49 @@ public class ProfilKandidatPanel extends JFrame {
         }
     }
 
+    private JPanel buatHalamanDaftar() {
+        JPanel halaman = new JPanel(new BorderLayout(0, 12));
+        halaman.setBackground(Theme.WARNA_LATAR);
+        halaman.add(buatKontenDaftarKandidat(), BorderLayout.CENTER);
+        halaman.add(buatFooter(), BorderLayout.SOUTH);
+        return halaman;
+    }
+
     private JPanel buatKontenDaftarKandidat() {
         JPanel konten = new JPanel(new BorderLayout(0, 18));
         konten.setBackground(Theme.WARNA_LATAR);
-        konten.setBorder(BorderFactory.createEmptyBorder(22, 32, 12, 32));
+        konten.setBorder(BorderFactory.createEmptyBorder(26, 60, 10, 60));
 
-        JPanel panelJudul = new JPanel();
-        panelJudul.setLayout(new BoxLayout(panelJudul, BoxLayout.Y_AXIS));
+        JPanel panelJudul = new JPanel(new GridLayout(2, 1, 0, 4));
         panelJudul.setBackground(Theme.WARNA_LATAR);
 
-        JLabel lblJudul = Theme.judul("Kenali Kandidatmu");
-        JLabel lblSub = Theme.subjudul("Tinjau visi, misi, dan rekap kerja nyata setiap pasangan calon sebelum memulai sesi memilih.");
+        JLabel lblJudul = Theme.label("Kenali Paslonmu", new Font("SansSerif", Font.BOLD, 28), Theme.NAVY);
+        JLabel lblSub = Theme.subjudul("Tinjau visi, misi, serta rekap kerja pengurus HMIF setiap paslon sebelum memulai sesi memilih.");
 
         panelJudul.add(lblJudul);
-        panelJudul.add(Box.createVerticalStrut(4));
         panelJudul.add(lblSub);
         konten.add(panelJudul, BorderLayout.NORTH);
 
         if (daftarKandidat.isEmpty()) {
-            JPanel kosong = new JPanel(new GridBagLayout());
-            kosong.setBackground(Color.WHITE);
-            kosong.setBorder(BorderFactory.createLineBorder(Theme.WARNA_GARIS, 1));
+            Theme.PanelBulat kosong = new Theme.PanelBulat(16, Color.WHITE, Theme.WARNA_GARIS);
+            kosong.setLayout(new GridBagLayout());
             kosong.add(Theme.subjudul("Belum ada pasangan calon yang terdaftar pada pemilihan ini."));
             konten.add(kosong, BorderLayout.CENTER);
             return konten;
         }
 
         int kolom = Math.min(3, daftarKandidat.size());
-        panelKartu = new JPanel(new GridLayout(0, kolom, 18, 18));
-        panelKartu.setBackground(Theme.WARNA_LATAR);
+        ScrollableGrid gridKartu = new ScrollableGrid(kolom, 22, 22);
+        gridKartu.setBackground(Theme.WARNA_LATAR);
+        gridKartu.setBorder(BorderFactory.createEmptyBorder(4, 2, 8, 2));
 
         for (Kandidat k : daftarKandidat) {
-            panelKartu.add(buatKartuKandidat(k));
+            gridKartu.add(buatKartuKandidat(k));
         }
 
-        JScrollPane scroll = new JScrollPane(panelKartu);
+        JScrollPane scroll = new JScrollPane(gridKartu);
         scroll.setBorder(null);
+        scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.getViewport().setBackground(Theme.WARNA_LATAR);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         konten.add(scroll, BorderLayout.CENTER);
@@ -97,211 +184,191 @@ public class ProfilKandidatPanel extends JFrame {
     }
 
     private JPanel buatKartuKandidat(Kandidat kandidat) {
-        JPanel kartu = new JPanel();
-        kartu.setLayout(new BoxLayout(kartu, BoxLayout.Y_AXIS));
-        kartu.setBackground(Color.WHITE);
-        kartu.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Theme.WARNA_GARIS, 1),
-                BorderFactory.createEmptyBorder(16, 16, 16, 16)));
+        Theme.PanelBulat kartu = new Theme.PanelBulat(16, Color.WHITE, Theme.WARNA_GARIS);
+        kartu.setLayout(new BorderLayout(0, 12));
+        kartu.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-        JLabel lblNomor = Theme.label(String.format("Paslon %02d", kandidat.getNomorUrut()),
-        Theme.FONT_BADGE,
-        Theme.BIRU);
-        lblNomor.setAlignmentX(Component.LEFT_ALIGNMENT);
+        Theme.FotoKandidatBox foto = new Theme.FotoKandidatBox(kandidat, 280, 165, 12);
 
-        JLabel lblFoto = buatKomponenFoto(kandidat, 220, 140);
-        lblFoto.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JPanel tengah = new JPanel(new BorderLayout(0, 6));
+        tengah.setOpaque(false);
 
-        JLabel lblNama = Theme.nama(kandidat.getNamaKetua());
-        lblNama.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel lblNama = Theme.label(kandidat.getNamaKetua(), new Font("SansSerif", Font.BOLD, 16), Theme.WARNA_TEKS);
 
         String teksVisi = (kandidat.getVisi() == null || kandidat.getVisi().isEmpty())
                 ? "Visi belum diisi." : kandidat.getVisi();
-        JTextArea areaVisi = buatTeksWrap(teksVisi, Theme.FONT_DESC, Theme.ABU);
-        areaVisi.setAlignmentX(Component.LEFT_ALIGNMENT);
-        areaVisi.setMaximumSize(new Dimension(Integer.MAX_VALUE, 76));
+        JLabel lblVisi = new JLabel("<html><body style='width:245px;line-height:1.25;'>"
+                + escapeHtml(teksVisi) + "</body></html>");
+        lblVisi.setFont(Theme.FONT_DESC);
+        lblVisi.setForeground(Theme.ABU);
+        lblVisi.setVerticalAlignment(SwingConstants.TOP);
 
-        JButton btnDetail = new JButton("Lihat Visi, Misi & Kerja Nyata");
-        btnDetail.setBackground(Color.WHITE);
-        btnDetail.setForeground(Theme.BIRU);
-        btnDetail.setFont(Theme.FONT_DESC.deriveFont(Font.BOLD));
-        btnDetail.setFocusPainted(false);
-        btnDetail.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnDetail.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Theme.WARNA_GARIS, 1),
-                BorderFactory.createEmptyBorder(6, 10, 6, 10)));
-        btnDetail.setAlignmentX(Component.LEFT_ALIGNMENT);
-        btnDetail.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        tengah.add(lblNama, BorderLayout.NORTH);
+        tengah.add(lblVisi, BorderLayout.CENTER);
+
+        Theme.TombolBulat btnDetail = new Theme.TombolBulat(
+                "Lihat Visi, Misi & Rekap Kerja", Color.WHITE, new Color(241, 245, 249),
+                Theme.NAVY, Theme.WARNA_GARIS, 10);
+        btnDetail.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnDetail.setPreferredSize(new Dimension(100, 38));
         btnDetail.addActionListener(e -> tampilkanDetailKandidat(kandidat));
 
-        kartu.add(lblNomor);
-        kartu.add(Box.createVerticalStrut(10));
-        kartu.add(lblFoto);
-        kartu.add(Box.createVerticalStrut(12));
-        kartu.add(lblNama);
-        kartu.add(Box.createVerticalStrut(6));
-        kartu.add(areaVisi);
-        kartu.add(Box.createVerticalGlue());
-        kartu.add(Box.createVerticalStrut(12));
-        kartu.add(btnDetail);
-
+        kartu.add(foto, BorderLayout.NORTH);
+        kartu.add(tengah, BorderLayout.CENTER);
+        kartu.add(btnDetail, BorderLayout.SOUTH);
         return kartu;
     }
 
-    private JLabel buatKomponenFoto(Kandidat kandidat, int lebar, int tinggi) {
-        JLabel foto = new JLabel("Foto Kandidat " + String.format("%02d", kandidat.getNomorUrut()),
-                SwingConstants.CENTER);
-        foto.setFont(Theme.FONT_DESC);
-        foto.setForeground(Theme.ABU);
-        foto.setOpaque(true);
-        foto.setBackground(Theme.AREA_FOTO);
-        foto.setBorder(BorderFactory.createLineBorder(Theme.WARNA_GARIS, 1));
-        foto.setPreferredSize(new Dimension(lebar, tinggi));
-        foto.setMaximumSize(new Dimension(Integer.MAX_VALUE, tinggi));
-
-        String path = kandidat.getFotoPath();
-        if (path != null && !path.isEmpty() && new File(path).isFile()) {
-            Image img = new ImageIcon(path).getImage().getScaledInstance(lebar, tinggi, Image.SCALE_SMOOTH);
-            foto.setIcon(new ImageIcon(img));
-            foto.setText("");
-        }
-        return foto;
-    }
-
-    private JTextArea buatTeksWrap(String teks, Font font, Color warna) {
-        JTextArea area = new JTextArea(teks);
-        area.setFont(font);
-        area.setForeground(warna);
-        area.setOpaque(false);
-        area.setEditable(false);
-        area.setFocusable(false);
-        area.setLineWrap(true);
-        area.setWrapStyleWord(true);
-        area.setBorder(null);
-        return area;
-    }
-
     private void tampilkanDetailKandidat(Kandidat kandidat) {
-        JDialog dialog = new JDialog(this, String.format("Profil Paslon %02d", kandidat.getNomorUrut()), true);
-        dialog.setSize(520, 480);
-        dialog.setMinimumSize(new Dimension(420, 380));
-        dialog.setLocationRelativeTo(this);
-        dialog.setLayout(new BorderLayout());
-        dialog.getContentPane().setBackground(Color.WHITE);
+        containerDetail.removeAll();
 
-        JPanel header = new JPanel(new BorderLayout(14, 0));
-        header.setBackground(Theme.BIRU);
-        header.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+        // BorderLayout agar ukuran kartu kiri tetap stabil dan tidak gerak/mengecil saat dirender ulang
+        JPanel pembungkus = new JPanel(new BorderLayout(22, 0));
+        pembungkus.setBackground(Theme.WARNA_LATAR);
+        pembungkus.setBorder(BorderFactory.createEmptyBorder(26, 60, 28, 60));
 
-        JLabel foto = buatKomponenFoto(kandidat, 84, 84);
-        foto.setMaximumSize(new Dimension(84, 84));
+        // Kolom kiri (lebar terkunci 300px)
+        Theme.PanelBulat kartuKiri = new Theme.PanelBulat(16, Color.WHITE, Theme.WARNA_GARIS);
+        kartuKiri.setLayout(new BorderLayout(0, 14));
+        kartuKiri.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        kartuKiri.setPreferredSize(new Dimension(300, 420));
+        kartuKiri.setMinimumSize(new Dimension(300, 380));
 
-        JPanel infoKanan = new JPanel();
-        infoKanan.setLayout(new BoxLayout(infoKanan, BoxLayout.Y_AXIS));
-        infoKanan.setOpaque(false);
+        Theme.FotoKandidatBox foto = new Theme.FotoKandidatBox(kandidat, 268, 220, 12);
 
-        JLabel badge = Theme.label(String.format("PASLON %02d", kandidat.getNomorUrut()),
-                Theme.FONT_BADGE, Theme.KUNING);
-        JLabel nama = Theme.label(kandidat.getNamaKetua(),
-                new Font("SansSerif", Font.BOLD, 18), Color.WHITE);
-        infoKanan.add(badge);
-        infoKanan.add(Box.createVerticalStrut(4));
-        infoKanan.add(nama);
+        JPanel infoKandidat = new JPanel(new GridLayout(2, 1, 0, 4));
+        infoKandidat.setOpaque(false);
 
-        header.add(foto, BorderLayout.WEST);
-        header.add(infoKanan, BorderLayout.CENTER);
+        JLabel lblNama = Theme.label(kandidat.getNamaKetua(), new Font("SansSerif", Font.BOLD, 17), Theme.WARNA_TEKS);
+        lblNama.setHorizontalAlignment(SwingConstants.CENTER);
+        JLabel lblJabatan = Theme.desc("Calon Ketua HMIF");
+        lblJabatan.setHorizontalAlignment(SwingConstants.CENTER);
 
-        JPanel isi = new JPanel();
-        isi.setLayout(new BoxLayout(isi, BoxLayout.Y_AXIS));
-        isi.setBackground(Color.WHITE);
-        isi.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
+        infoKandidat.add(lblNama);
+        infoKandidat.add(lblJabatan);
 
-        tambahBagianDetail(isi, "Visi", kandidat.getVisi());
-        tambahBagianDetail(isi, "Misi", kandidat.getMisi());
-        tambahBagianDetail(isi, "Rekap Kerja Nyata", kandidat.getRekapKerjaNyata());
+        Theme.TombolBulat btnKembaliDaftar = new Theme.TombolBulat(
+                "\u2190  Kembali ke daftar paslon", Theme.BIRU, Theme.BIRU_HOVER, Color.WHITE, Theme.BIRU, 10);
+        btnKembaliDaftar.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnKembaliDaftar.setPreferredSize(new Dimension(260, 40));
+        btnKembaliDaftar.addActionListener(e -> cardLayout.show(panelUtama, "DAFTAR"));
 
-        JScrollPane scroll = new JScrollPane(isi);
+        JPanel bawahKiri = new JPanel(new BorderLayout(0, 14));
+        bawahKiri.setOpaque(false);
+        bawahKiri.add(infoKandidat, BorderLayout.NORTH);
+        bawahKiri.add(btnKembaliDaftar, BorderLayout.SOUTH);
+
+        kartuKiri.add(foto, BorderLayout.CENTER);
+        kartuKiri.add(bawahKiri, BorderLayout.SOUTH);
+
+        // Kolom kanan: Visi, Misi, dan Rekap Kerja Pengurus HMIF
+        Theme.PanelBulat kartuKanan = new Theme.PanelBulat(16, Color.WHITE, Theme.WARNA_GARIS);
+        kartuKanan.setLayout(new BorderLayout());
+        kartuKanan.setBorder(BorderFactory.createEmptyBorder(22, 26, 22, 26));
+
+        JPanel isiDetail = new JPanel();
+        isiDetail.setLayout(new BoxLayout(isiDetail, BoxLayout.Y_AXIS));
+        isiDetail.setBackground(Color.WHITE);
+
+        isiDetail.add(buatBagianDetail("Visi", kandidat.getVisi(), false));
+        isiDetail.add(buatGarisPemisah());
+        isiDetail.add(buatBagianDetail("Misi", kandidat.getMisi(), true));
+        isiDetail.add(buatGarisPemisah());
+        isiDetail.add(buatBagianDetail("Rekap Kerja Selama Pengurus HMIF", kandidat.getRekapKerjaNyata(), true));
+        isiDetail.add(Box.createVerticalGlue());
+
+        JScrollPane scroll = new JScrollPane(isiDetail);
         scroll.setBorder(null);
+        scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.getViewport().setBackground(Color.WHITE);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
+        kartuKanan.add(scroll, BorderLayout.CENTER);
 
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 16, 12));
-        footer.setBackground(Color.WHITE);
-        JButton btnTutup = new JButton("Tutup");
-        btnTutup.setBackground(Theme.BIRU);
-        btnTutup.setForeground(Color.WHITE);
-        btnTutup.setFont(Theme.FONT_TOMBOL);
-        btnTutup.setFocusPainted(false);
-        btnTutup.setPreferredSize(new Dimension(110, 36));
-        btnTutup.addActionListener(e -> dialog.dispose());
-        footer.add(btnTutup);
+        pembungkus.add(kartuKiri, BorderLayout.WEST);
+        pembungkus.add(kartuKanan, BorderLayout.CENTER);
 
-        dialog.add(header, BorderLayout.NORTH);
-        dialog.add(scroll, BorderLayout.CENTER);
-        dialog.add(footer, BorderLayout.SOUTH);
-        dialog.setVisible(true);
+        containerDetail.add(pembungkus, BorderLayout.CENTER);
+        cardLayout.show(panelUtama, "DETAIL");
+        containerDetail.revalidate();
+        containerDetail.repaint();
     }
 
-    private void tambahBagianDetail(JPanel container, String judul, String isi) {
-        JLabel lblJudul = Theme.nama(judul);
-        lblJudul.setForeground(Theme.NAVY);
-        lblJudul.setAlignmentX(Component.LEFT_ALIGNMENT);
+    private Component buatGarisPemisah() {
+        JPanel wrap = new JPanel(new BorderLayout());
+        wrap.setOpaque(false);
+        wrap.setMaximumSize(new Dimension(Integer.MAX_VALUE, 24));
+        wrap.setBorder(BorderFactory.createEmptyBorder(10, 0, 12, 0));
+        JSeparator sep = new JSeparator();
+        sep.setForeground(Theme.WARNA_GARIS);
+        wrap.add(sep, BorderLayout.CENTER);
+        wrap.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return wrap;
+    }
 
-        String teks = (isi == null || isi.trim().isEmpty()) ? "-" : isi.trim();
-        JTextArea area = buatTeksWrap(teks, Theme.FONT_SUBJUDUL, Theme.WARNA_TEKS);
-        area.setAlignmentX(Component.LEFT_ALIGNMENT);
+    private JPanel buatBagianDetail(String judul, String isi, boolean daftarBaris) {
+        JPanel seksi = new JPanel(new BorderLayout(0, 8));
+        seksi.setOpaque(false);
+        seksi.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        container.add(lblJudul);
-        container.add(Box.createVerticalStrut(4));
-        container.add(area);
-        container.add(Box.createVerticalStrut(14));
+        JLabel lblJudul = Theme.label(judul, new Font("SansSerif", Font.BOLD, 16), Theme.WARNA_TEKS);
+        seksi.add(lblJudul, BorderLayout.NORTH);
+
+        String bersih = (isi == null || isi.trim().isEmpty()) ? "-" : isi.trim();
+        JPanel daftar = new JPanel(new GridLayout(0, 1, 0, 6));
+        daftar.setOpaque(false);
+        if (daftarBaris && bersih.contains("\n")) {
+            for (String baris : bersih.split("\\r?\\n")) {
+                if (!baris.trim().isEmpty()) {
+                    JLabel lblBaris = new JLabel("<html><body style='width:420px;line-height:1.35;'>\u2022  "
+                            + escapeHtml(baris.trim()) + "</body></html>");
+                    lblBaris.setFont(Theme.FONT_SUBJUDUL);
+                    lblBaris.setForeground(Theme.ABU);
+                    daftar.add(lblBaris);
+                }
+            }
+        } else {
+            JLabel lblTeks = new JLabel("<html><body style='width:420px;line-height:1.35;'>"
+                    + escapeHtml(bersih) + "</body></html>");
+            lblTeks.setFont(Theme.FONT_SUBJUDUL);
+            lblTeks.setForeground(Theme.ABU);
+            daftar.add(lblTeks);
+        }
+        seksi.add(daftar, BorderLayout.CENTER);
+        seksi.setMaximumSize(new Dimension(Integer.MAX_VALUE, seksi.getPreferredSize().height + 24));
+        return seksi;
+    }
+
+    private static String escapeHtml(String teks) {
+        return teks.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
     }
 
     private JPanel buatFooter() {
-        JPanel footer = new JPanel();
-        footer.setLayout(new BoxLayout(footer, BoxLayout.Y_AXIS));
+        JPanel footer = new JPanel(new BorderLayout(0, 8));
         footer.setBackground(Theme.WARNA_LATAR);
         footer.setBorder(BorderFactory.createEmptyBorder(8, 24, 22, 24));
 
-        JPanel panelTombol = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 0));
-        panelTombol.setBackground(Theme.WARNA_LATAR);
-
-        JButton btnKembali = new JButton("Kembali");
-        btnKembali.setBackground(Color.WHITE);
-        btnKembali.setForeground(Theme.NAVY);
-        btnKembali.setFont(Theme.FONT_TOMBOL);
-        btnKembali.setFocusPainted(false);
-        btnKembali.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnKembali.setPreferredSize(new Dimension(140, 40));
-
-        btnMulai = new JButton("Mulai Memilih");
-        btnMulai.setBackground(Theme.KUNING);
-        btnMulai.setForeground(Theme.NAVY);
-        btnMulai.setFont(Theme.FONT_TOMBOL);
-        btnMulai.setFocusPainted(false);
-        btnMulai.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btnMulai.setPreferredSize(new Dimension(190, 40));
+        btnMulai = new Theme.TombolBulat(
+                "Mulai memilih", Theme.KUNING, Theme.KUNING_HOVER, Theme.NAVY, Theme.KUNING, 10);
+        btnMulai.setFont(new Font("SansSerif", Font.BOLD, 14));
+        btnMulai.setPreferredSize(new Dimension(190, 42));
         btnMulai.setEnabled(!daftarKandidat.isEmpty());
-
-        btnKembali.addActionListener(e -> {
-            dispose();
-            if (aksiKembali != null) {
-                aksiKembali.run();
-            }
-        });
         btnMulai.addActionListener(e -> {
             if (aksiMulai != null) {
                 aksiMulai.run();
-            } 
+            }
         });
-        panelTombol.add(btnKembali);
-        panelTombol.add(btnMulai);
 
-        lblInfo = Theme.desc("Waktu sesi memilih: " + formatDurasi(durasiDetik));
-        lblInfo.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JPanel bungkusTombol = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        bungkusTombol.setOpaque(false);
+        bungkusTombol.add(btnMulai);
 
-        footer.add(panelTombol);
-        footer.add(Box.createVerticalStrut(8));
-        footer.add(lblInfo);
+        lblInfo = Theme.desc("Waktu memilih " + formatDurasi(durasiDetik));
+        lblInfo.setHorizontalAlignment(SwingConstants.CENTER);
+
+        footer.add(bungkusTombol, BorderLayout.CENTER);
+        footer.add(lblInfo, BorderLayout.SOUTH);
         return footer;
     }
 
@@ -317,28 +384,34 @@ public class ProfilKandidatPanel extends JFrame {
         return menit + " menit " + sisa + " detik";
     }
 
-    public static void main(String[] args) {
-        List<Kandidat> contoh = new ArrayList<>();
-        contoh.add(new Kandidat(
-                1, "Rizky Pratama",
-                "HMIF inklusif, kolaboratif, dan unggul dalam inovasi teknologi.",
-                "Memperkuat budaya riset, komunitas minat teknologi, dan tata kelola organisasi yang transparan.",
-                "HMIF Tech Bootcamp & Klinik Akademik"));
-        contoh.add(new Kandidat(
-                2, "Dimas Saputra",
-                "Ekosistem akademik yang aktif, solid, dan responsif terhadap aspirasi.",
-                "Mendorong prestasi lomba tingkat nasional dan memperkuat sinergi alumni.",
-                "Forum Aspirasi Mahasiswa & Pendampingan Gemastik"));
-        contoh.add(new Kandidat(
-                3, "Bagas Mahendra",
-                "Transparansi organisasi, pengabdian masyarakat, dan jejaring karier.",
-                "Digitalisasi administrasi himpunan dan program pengabdian desa binaan.",
-                "Portal Transparansi Anggaran & HMIF Mengajar"));
+    private static class ScrollableGrid extends JPanel implements Scrollable {
+        ScrollableGrid(int cols, int hgap, int vgap) {
+            super(new GridLayout(0, cols, hgap, vgap));
+        }
 
-        SwingUtilities.invokeLater(() -> {
-            ProfilKandidatPanel frame = new ProfilKandidatPanel(
-                    contoh, "Pemilihan Ketua HMIF 2027", "Pratinjau Kandidat", 300);
-            frame.setVisible(true);
-        });
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return 16;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return 64;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
     }
 }

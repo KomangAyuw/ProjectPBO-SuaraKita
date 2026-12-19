@@ -176,15 +176,4 @@ public class KonfirmasiVoteDialog extends JDialog {
             g2.dispose();
         }
     }
-
-    //buat ngetes hasil tampilannya tanpa perlu hubungin ke main
-    public static void main(String[] args) {
-        Kandidat contoh = new Kandidat(1, "Rizky Pratama",
-                "Visi contoh", "Misi contoh", "Rekap contoh");
-        SwingUtilities.invokeLater(() -> {
-            boolean setuju = tampilkan(null, contoh);
-            System.out.println("Pemilih mengirim suara: " + setuju);
-            System.exit(0);
-        });
-    }
 }

@@ -128,13 +128,6 @@ public class Kandidat {
         this.jumlahSuara++;
     }
 
-    public String getRingkasanProfil() {
-        return String.format(
-                "Paslon %02d: %s%nVisi: %s%nMisi: %s%nRekap Kerja Nyata: %s",
-                nomorUrut, getNamaKetua(), visi, misi, rekapKerjaNyata
-        );
-    }
-
     @Override
     public String toString() {
         return String.format("Paslon %02d - %s", nomorUrut, getNamaKetua());

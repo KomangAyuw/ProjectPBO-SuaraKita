@@ -8,6 +8,7 @@ public class VotingService implements PenghitungSuara {
     private List<Kandidat> daftarKandidat;
     private List<Suara> daftarSuara;
     private int idSuaraBerikutnya = 1;
+    private String pesanTerakhir = "";
 
     public VotingService(PemilihanService pemilihanService) {
         this(pemilihanService, new ArrayList<>(), new ArrayList<>());
@@ -32,31 +33,53 @@ public class VotingService implements PenghitungSuara {
         return daftarKandidat;
     }
 
+    public String getPesanTerakhir() {
+        return pesanTerakhir;
+    }
+
+    private void catatPesan(String pesan) {
+        this.pesanTerakhir = pesan;
+        System.out.println(pesan);
+    }
+
     public boolean tambahKandidat(Kandidat kandidat) {
         if (kandidat == null) {
-            System.out.println("Data kandidat tidak boleh null!");
+            catatPesan("Data kandidat tidak boleh null!");
             return false;
         }
-        if (pemilihanService.cariPemilihan(kandidat.getIdPemilihan()) == null) {
-            System.out.println("Pemilihan untuk kandidat ini tidak ditemukan!");
+        Pemilihan pemilihan = pemilihanService.cariPemilihan(kandidat.getIdPemilihan());
+        if (pemilihan == null) {
+            catatPesan("Pemilihan untuk kandidat ini tidak ditemukan!");
             return false;
         }
-        if (pemilihanService.getStatus(kandidat.getIdPemilihan()) != Pemilihan.Status.BELUM_DIMULAI) {
-            System.out.println("Kandidat tidak dapat ditambah setelah pemilihan dimulai!");
+        if (pemilihan.isHasilDirilis()) {
+            catatPesan("Kandidat tidak dapat ditambah karena hasil sudah dirilis!");
             return false;
+        }
+        if (hitungTotalSuara(kandidat.getIdPemilihan()) > 0) {
+            catatPesan("Kandidat tidak dapat ditambah karena sudah ada suara yang masuk!");
+            return false;
+        }
+        if (kandidat.getIdKandidat() <= 0) {
+            int nextId = 1;
+            for (Kandidat k : daftarKandidat) {
+                nextId = Math.max(nextId, k.getIdKandidat() + 1);
+            }
+            kandidat.setIdKandidat(nextId);
         }
         for (Kandidat k : daftarKandidat) {
             if (k.getIdKandidat() == kandidat.getIdKandidat()) {
-                System.out.println("ID kandidat sudah dipakai!");
+                catatPesan("ID kandidat sudah dipakai!");
                 return false;
             }
             if (k.getIdPemilihan() == kandidat.getIdPemilihan()
                     && k.getNomorUrut() == kandidat.getNomorUrut()) {
-                System.out.println("Nomor urut sudah dipakai pada pemilihan ini!");
+                catatPesan("Nomor urut sudah dipakai pada pemilihan ini!");
                 return false;
             }
         }
         daftarKandidat.add(kandidat);
+        catatPesan("Kandidat berhasil ditambahkan: " + kandidat);
         return true;
     }
 
@@ -83,32 +106,33 @@ public class VotingService implements PenghitungSuara {
     // Di Modul 4 bagian ini dibungkus transaksi JDBC (INSERT suara + UPDATE hak_pilih).
     public boolean simpanSuara(Anggota anggota, int idPemilihan, int idKandidat) {
         if (anggota == null) {
-            System.out.println("Data anggota tidak boleh null!");
+            catatPesan("Data anggota tidak boleh null!");
             return false;
         }
         if (!pemilihanService.isPemilihanDibuka(idPemilihan)) {
-            System.out.println("Suara ditolak: pemilihan sedang tidak dibuka.");
+            catatPesan("Suara ditolak: pemilihan sedang tidak dibuka.");
             return false;
         }
         if (!anggota.dapatMemilih()) {
-            System.out.println("Suara ditolak: anggota tidak berhak memilih atau sudah memilih.");
+            catatPesan("Suara ditolak: anggota tidak berhak memilih atau sudah memilih.");
             return false;
         }
         Kandidat kandidat = cariKandidat(idKandidat);
         if (kandidat == null || kandidat.getIdPemilihan() != idPemilihan) {
-            System.out.println("Suara ditolak: kandidat tidak ada pada pemilihan ini.");
+            catatPesan("Suara ditolak: kandidat tidak ada pada pemilihan ini.");
             return false;
         }
 
         Suara suara = new Suara(idPemilihan, idKandidat);
         if (!suara.isValid() || !anggota.tandaiSudahMemilih()) {
-            System.out.println("Suara ditolak: data suara tidak valid.");
+            catatPesan("Suara ditolak: data suara atau kode akses tidak valid.");
             return false;
         }
 
         suara.setIdSuara(idSuaraBerikutnya++);   // tidak ada data pemilih di Suara, jadi ID suara digenerate di sini
         daftarSuara.add(suara);
         kandidat.tambahSuara();
+        catatPesan("Suara berhasil disimpan.");
         return true;
     }
 
@@ -148,7 +172,7 @@ public class VotingService implements PenghitungSuara {
 
     public List<Kandidat> getHasil(Pengguna pengguna, int idPemilihan) {
         if (!bolehLihatHasil(pengguna, idPemilihan)) {
-            System.out.println("Hasil belum dapat dilihat.");
+            catatPesan("Hasil belum dapat dilihat.");
             return new ArrayList<>();
         }
         List<Kandidat> hasil = getKandidatPemilihan(idPemilihan);

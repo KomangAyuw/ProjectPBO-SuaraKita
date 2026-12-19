@@ -1,4 +1,3 @@
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.ArrayList;
@@ -9,13 +8,11 @@ public class AuthService {
     private List<Pengguna> daftarPengguna;
     private Pengguna penggunaAktif;
     private final Set<String> blacklistPimdang1;
-    private final List<KodeAkses> riwayatKodeAkses;
     private String pesanTerakhir;
 
     public AuthService() {
         this.daftarPengguna = new ArrayList<>();
         this.blacklistPimdang1 = new HashSet<>();
-        this.riwayatKodeAkses = new ArrayList<>();
         this.pesanTerakhir = "";
     }
 
@@ -31,7 +28,9 @@ public class AuthService {
     public void setDaftarPengguna(List<Pengguna> daftarPengguna) {
         if (daftarPengguna != null) {
             this.daftarPengguna = daftarPengguna;
-        } catatPesan("Daftar pengguna tidak boleh null!");
+        } else {
+            catatPesan("Daftar pengguna tidak boleh null!");
+        }
     }
 
     public Pengguna getPenggunaAktif() {
@@ -40,10 +39,6 @@ public class AuthService {
 
     public String getPesanTerakhir() {
         return pesanTerakhir;
-    }
-
-    public List<KodeAkses> getRiwayatKodeAkses() {
-        return Collections.unmodifiableList(riwayatKodeAkses);
     }
 
     private void catatPesan(String pesan) {
@@ -130,10 +125,6 @@ public class AuthService {
         }
     }
 
-    public Set<String> getBlacklistPimdang1() {
-        return Collections.unmodifiableSet(blacklistPimdang1);
-    }
-
     public boolean isMasukBlacklistPimdang1(Anggota anggota) {
         if (anggota == null || anggota.getNra() == null) {
             return true;
@@ -188,7 +179,6 @@ public class AuthService {
 
         KodeAkses kodeAkses = admin.terbitkanKodeAkses(anggota);
         if (kodeAkses != null) {
-            riwayatKodeAkses.add(kodeAkses);
             catatPesan("Kode akses berhasil dibuat untuk NRA " + anggota.getNra()
                     + " (" + anggota.getNama() + "): " + kodeAkses.getKode());
         }
@@ -206,14 +196,6 @@ public class AuthService {
             return null;
         }
         return generateKodeLogin((Admin) penggunaAktif, nra);
-    }
-
-    public KodeAkses cariKodeAksesAktif(String nra) {
-        Anggota anggota = cariAnggotaByNra(nra);
-        if (anggota != null && anggota.isKodeAktif()) {
-            return anggota.getKodeAkses();
-        }
-        return null;
     }
 
     public Admin loginAdmin(String username, String password) {
@@ -260,8 +242,14 @@ public class AuthService {
             return null;
         }
         if (!anggota.isKodeAktif()) {
-            catatPesan("Login gagal: kode akses belum dibuat oleh admin, sudah hangus, atau kadaluarsa. "
-                    + "Silakan melapor ke admin dengan menyebutkan NRA Anda.");
+            KodeAkses ka = anggota.getKodeAkses();
+            if (ka != null && ka.isKadaluarsa()) {
+                catatPesan("Login gagal: kode akses sudah kadaluarsa (batas waktu 5 menit). "
+                        + "Silakan melapor kembali ke admin dengan menyebutkan NRA Anda.");
+            } else {
+                catatPesan("Login gagal: kode akses belum dibuat oleh admin atau sudah hangus. "
+                        + "Silakan melapor ke admin dengan menyebutkan NRA Anda.");
+            }
             return null;
         }
         if (!anggota.cocokkanKode(kode)) {
@@ -280,7 +268,7 @@ public class AuthService {
         }
         return loginAnggota(identitas, kredensial);
     }
-    
+
     public void logout() {
         this.penggunaAktif = null;
     }

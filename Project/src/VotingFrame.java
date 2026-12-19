@@ -1,20 +1,20 @@
 import java.awt.*;
-import java.io.File;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import javax.swing.*;
 
-public class VotingFrame extends JFrame {
+public class VotingFrame extends JPanel {
     private final Anggota anggota;
     private final PemilihanService pemilihanService;
     private final VotingService votingService;
     private final int idPemilihan;
     private final Pemilihan pemilihan;
     private final Runnable aksiKembali;
-    private final JLabel lblWaktu = new JLabel("", SwingConstants.RIGHT);
-    private final JButton btnKonfirmasi = new JButton("Konfirmasi Pilihan");
-    private final ButtonGroup pilihan = new ButtonGroup();
-    private Kandidat kandidatTerpilih;
+    private Consumer<HasilVoteFrame.Status> aksiHasilVote;
+
+    private final Theme.PillLabel pillWaktuBanner = new Theme.PillLabel("", Theme.PILL_BIRU_MUDA, Theme.BIRU, 12);
+
     private final Timer timer;
     private final long batasWaktu;
     private boolean selesai;
@@ -22,6 +22,13 @@ public class VotingFrame extends JFrame {
 
     public VotingFrame(Anggota anggota, PemilihanService pemilihanService,
                        VotingService votingService, int idPemilihan,
+                       Runnable aksiKembali) {
+        this(anggota, pemilihanService, votingService, idPemilihan, 0L, aksiKembali);
+    }
+
+    public VotingFrame(Anggota anggota, PemilihanService pemilihanService,
+                       VotingService votingService, int idPemilihan,
+                       long batasWaktuNanos,
                        Runnable aksiKembali) {
         this.anggota = anggota;
         this.pemilihanService = pemilihanService;
@@ -37,139 +44,98 @@ public class VotingFrame extends JFrame {
         if (daftar.isEmpty()) {
             throw new IllegalStateException("Belum ada kandidat.");
         }
-        setTitle("SuaraKita - Voting");
-        setSize(960, 620);
-        setMinimumSize(new Dimension(760, 520));
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
-        JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(Theme.WARNA_LATAR);
-        root.add(buatHeader(), BorderLayout.NORTH);
-        root.add(buatKonten(daftar), BorderLayout.CENTER);
-        root.add(buatFooter(), BorderLayout.SOUTH);
-        setContentPane(root);
-        batasWaktu = System.nanoTime() + TimeUnit.SECONDS.toNanos(pemilihan.getDurasiMemilih());
+
+        setLayout(new BorderLayout());
+        setBackground(Theme.WARNA_LATAR);
+        add(Theme.buatBanner(
+                pemilihan.getNamaPemilihan(),
+                anggota.getNama() + " \u00B7 " + anggota.getNra(),
+                pillWaktuBanner), BorderLayout.NORTH);
+        add(buatKonten(daftar), BorderLayout.CENTER);
+        add(buatFooter(), BorderLayout.SOUTH);
+
+        batasWaktu = (batasWaktuNanos > 0)
+                ? batasWaktuNanos
+                : System.nanoTime() + TimeUnit.SECONDS.toNanos(pemilihan.getDurasiMemilih());
         timer = new Timer(250, e -> perbaruiWaktu());
-        addWindowListener(new java.awt.event.WindowAdapter() {
-            @Override public void windowClosing(java.awt.event.WindowEvent e) {
-                kembali();
-            }
-            @Override public void windowClosed(java.awt.event.WindowEvent e) {
-                timer.stop();
-            }
-        });
         perbaruiWaktu();
         if (!selesai) timer.start();
     }
 
-    private JPanel buatHeader() {
-        JPanel header = new JPanel(new BorderLayout(12, 0));
-        header.setBackground(Color.WHITE);
-        header.setBorder(BorderFactory.createEmptyBorder(14, 24, 14, 24));
-        JLabel logo = Theme.badge(" SK ");
-        logo.setForeground(Theme.KUNING);
-        JPanel kiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-        kiri.setOpaque(false);
-        kiri.add(logo);
-        kiri.add(Theme.nama(pemilihan.getNamaPemilihan()));
-        header.add(kiri, BorderLayout.WEST);
-        header.add(Theme.desc(anggota.getNama() + " | " + anggota.getNra()), BorderLayout.EAST);
-        return header;
+    public void setAksiHasilVote(Consumer<HasilVoteFrame.Status> aksiHasilVote) {
+        this.aksiHasilVote = aksiHasilVote;
+    }
+
+    public void hentikanTimer() {
+        timer.stop();
     }
 
     private JPanel buatKonten(List<Kandidat> daftar) {
-        JPanel konten = new JPanel(new BorderLayout(0, 18));
+        JPanel konten = new JPanel(new BorderLayout(0, 20));
         konten.setOpaque(false);
-        konten.setBorder(BorderFactory.createEmptyBorder(24, 32, 12, 32));
-        JPanel atas = new JPanel(new BorderLayout(12, 0));
+        konten.setBorder(BorderFactory.createEmptyBorder(30, 72, 12, 72));
+
+        JPanel atas = new JPanel(new BorderLayout(16, 0));
         atas.setOpaque(false);
-        JPanel judul = new JPanel();
+
+        JPanel judul = new JPanel(new GridLayout(2, 1, 0, 4));
         judul.setOpaque(false);
-        judul.setLayout(new BoxLayout(judul, BoxLayout.Y_AXIS));
-        judul.add(Theme.judul("Tentukan pilihanmu"));
-        judul.add(Box.createVerticalStrut(5));
-        judul.add(Theme.subjudul("Pilih satu calon ketua sebelum waktu habis."));
-        atas.add(judul, BorderLayout.WEST);
-        JPanel waktu = new JPanel(new BorderLayout());
-        waktu.setOpaque(false);
-        waktu.add(Theme.desc("Sisa waktu memilih"), BorderLayout.NORTH);
-        lblWaktu.setFont(Theme.FONT_JUDUL);
-        lblWaktu.setForeground(Theme.NAVY);
-        waktu.add(lblWaktu, BorderLayout.CENTER);
-        atas.add(waktu, BorderLayout.EAST);
-        JPanel kartu = new JPanel(new GridLayout(1, 0, 16, 0));
+        judul.add(Theme.label("Pilih satu paslon", new Font("SansSerif", Font.BOLD, 28), Theme.NAVY));
+        judul.add(Theme.subjudul("Tekan tombol Pilih pada kandidat pilihan Anda."));
+
+        atas.add(judul, BorderLayout.CENTER);
+
+        int kolom = Math.min(3, daftar.size());
+        JPanel kartu = new JPanel(new GridLayout(0, kolom, 22, 22));
         kartu.setOpaque(false);
-        for (Kandidat k : daftar) kartu.add(buatKartu(k));
+        for (Kandidat k : daftar) {
+            kartu.add(buatKartu(k));
+        }
+
         JScrollPane scroll = new JScrollPane(kartu);
         scroll.setBorder(null);
+        scroll.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.getViewport().setBackground(Theme.WARNA_LATAR);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+
         konten.add(atas, BorderLayout.NORTH);
         konten.add(scroll, BorderLayout.CENTER);
         return konten;
     }
 
     private JPanel buatKartu(Kandidat kandidat) {
-        JPanel kartu = new JPanel();
-        kartu.setLayout(new BoxLayout(kartu, BoxLayout.Y_AXIS));
-        kartu.setBackground(Color.WHITE);
-        kartu.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Theme.WARNA_GARIS),
-                BorderFactory.createEmptyBorder(16, 16, 16, 16)));
-        kartu.setPreferredSize(new Dimension(235, 300));
-        JLabel nomor = Theme.badge(String.format(" Kandidat %02d ", kandidat.getNomorUrut()));
-        nomor.setAlignmentX(Component.CENTER_ALIGNMENT);
-        JLabel foto = new JLabel("Foto Kandidat", SwingConstants.CENTER);
-        foto.setOpaque(true);
-        foto.setBackground(Theme.AREA_FOTO);
-        foto.setPreferredSize(new Dimension(200, 140));
-        foto.setMaximumSize(new Dimension(200, 140));
-        foto.setAlignmentX(Component.CENTER_ALIGNMENT);
-        String path = kandidat.getFotoPath();
-        if (path != null && new File(path).isFile()) {
-            Image img = new ImageIcon(path).getImage().getScaledInstance(200, 140, Image.SCALE_SMOOTH);
-            foto.setIcon(new ImageIcon(img));
-            foto.setText("");
-        }
-        JLabel nama = Theme.nama(kandidat.getNamaKetua());
-        nama.setAlignmentX(Component.CENTER_ALIGNMENT);
-        JRadioButton radio = new JRadioButton("Pilih kandidat");
-        radio.setFont(Theme.FONT_TOMBOL);
-        radio.setForeground(Theme.NAVY);
-        radio.setOpaque(false);
-        radio.setAlignmentX(Component.CENTER_ALIGNMENT);
-        pilihan.add(radio);
-        radio.addActionListener(e -> {
-            kandidatTerpilih = kandidat;
-            btnKonfirmasi.setEnabled(!selesai);
-        });
-        kartu.add(nomor);
-        kartu.add(Box.createVerticalStrut(12));
-        kartu.add(foto);
-        kartu.add(Box.createVerticalStrut(12));
-        kartu.add(nama);
-        kartu.add(Box.createVerticalGlue());
-        kartu.add(radio);
+        Theme.PanelBulat kartu = new Theme.PanelBulat(16, Color.WHITE, Theme.WARNA_GARIS);
+        kartu.setLayout(new BorderLayout(0, 14));
+        kartu.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+
+        Theme.FotoKandidatBox foto = new Theme.FotoKandidatBox(kandidat, 320, 195, 12);
+
+        JLabel nama = Theme.label(kandidat.getNamaKetua(), new Font("SansSerif", Font.BOLD, 16), Theme.WARNA_TEKS);
+        nama.setHorizontalAlignment(SwingConstants.CENTER);
+
+        Theme.TombolBulat btnPilih = new Theme.TombolBulat(
+                "Pilih", Theme.BIRU, Theme.BIRU_HOVER, Color.WHITE, Theme.BIRU, 10);
+        btnPilih.setFont(new Font("SansSerif", Font.BOLD, 14));
+        btnPilih.setPreferredSize(new Dimension(100, 42));
+        btnPilih.addActionListener(e -> pilihDanKonfirmasi(kandidat));
+
+        JPanel bawah = new JPanel(new BorderLayout(0, 12));
+        bawah.setOpaque(false);
+        bawah.add(nama, BorderLayout.NORTH);
+        bawah.add(btnPilih, BorderLayout.SOUTH);
+
+        kartu.add(foto, BorderLayout.CENTER);
+        kartu.add(bawah, BorderLayout.SOUTH);
         return kartu;
     }
 
     private JPanel buatFooter() {
         JPanel footer = new JPanel(new BorderLayout());
         footer.setOpaque(false);
-        footer.setBorder(BorderFactory.createEmptyBorder(8, 32, 24, 32));
-        JButton kembali = new JButton("Kembali");
-        kembali.setBackground(Color.WHITE);
-        kembali.setForeground(Theme.NAVY);
-        kembali.setFont(Theme.FONT_TOMBOL);
-        kembali.setPreferredSize(new Dimension(140, 40));
-        kembali.addActionListener(e -> kembali());
-        btnKonfirmasi.setBackground(Theme.KUNING);
-        btnKonfirmasi.setForeground(Theme.NAVY);
-        btnKonfirmasi.setFont(Theme.FONT_TOMBOL);
-        btnKonfirmasi.setPreferredSize(new Dimension(210, 40));
-        btnKonfirmasi.setEnabled(false);
-        btnKonfirmasi.addActionListener(e -> konfirmasi());
-        footer.add(kembali, BorderLayout.WEST);
-        footer.add(btnKonfirmasi, BorderLayout.EAST);
+        footer.setBorder(BorderFactory.createEmptyBorder(8, 24, 18, 24));
+        JLabel lblFooter = Theme.desc("Jika waktu habis, Anda kembali ke daftar paslon.");
+        lblFooter.setHorizontalAlignment(SwingConstants.CENTER);
+        footer.add(lblFooter, BorderLayout.CENTER);
         return footer;
     }
 
@@ -178,40 +144,55 @@ public class VotingFrame extends JFrame {
         return nanos <= 0 ? 0 : (nanos + 999999999L) / 1000000000L;
     }
 
+    private Frame pemilikWindow() {
+        Window w = SwingUtilities.getWindowAncestor(this);
+        return (w instanceof Frame) ? (Frame) w : null;
+    }
+
     private void perbaruiWaktu() {
         if (selesai) return;
         long sisa = sisaDetik();
-        lblWaktu.setText(String.format("%02d:%02d", sisa / 60, sisa % 60));
-        lblWaktu.setForeground(sisa <= 30 ? new Color(185, 28, 28) : Theme.NAVY);
+        String waktuTeks = String.format("Sisa waktu %02d:%02d", sisa / 60, sisa % 60);
+        pillWaktuBanner.setText(waktuTeks);
+
+        if (sisa <= 30) {
+            pillWaktuBanner.setWarnaLatar(Theme.PILL_KUNING_MUDA);
+            pillWaktuBanner.setForeground(Theme.TEKS_KUNING_TUA);
+        } else {
+            pillWaktuBanner.setWarnaLatar(Theme.PILL_BIRU_MUDA);
+            pillWaktuBanner.setForeground(Theme.BIRU);
+        }
+
         if (sisa == 0 || !pemilihanService.isPemilihanDibuka(idPemilihan)) {
-            btnKonfirmasi.setEnabled(false);
-            // Dialog modal tetap menjalankan event Timer; jangan simpan suara setelah batas waktu.
             if (!dialogAktif) {
                 if (sisa == 0) tampilkanHasil(HasilVoteFrame.Status.WAKTU_HABIS);
                 else periodeDitutup();
             } else {
-                for (Window w : getOwnedWindows()) {
-                    if (w instanceof KonfirmasiVoteDialog) w.dispose();
+                Frame parent = pemilikWindow();
+                if (parent != null) {
+                    for (Window w : parent.getOwnedWindows()) {
+                        if (w instanceof KonfirmasiVoteDialog) w.dispose();
+                    }
                 }
             }
         }
     }
 
-    private void konfirmasi() {
-        if (selesai || kandidatTerpilih == null) return;
+    private void pilihDanKonfirmasi(Kandidat kandidatPilihan) {
+        if (selesai || kandidatPilihan == null) return;
         if (sisaDetik() == 0) { tampilkanHasil(HasilVoteFrame.Status.WAKTU_HABIS); return; }
         if (!pemilihanService.isPemilihanDibuka(idPemilihan)) { periodeDitutup(); return; }
         boolean setuju;
         dialogAktif = true;
         try {
-            setuju = KonfirmasiVoteDialog.tampilkan(this, kandidatTerpilih);
+            setuju = KonfirmasiVoteDialog.tampilkan(pemilikWindow(), kandidatPilihan);
         } finally {
             dialogAktif = false;
         }
         if (sisaDetik() == 0) { tampilkanHasil(HasilVoteFrame.Status.WAKTU_HABIS); return; }
         if (!pemilihanService.isPemilihanDibuka(idPemilihan)) { periodeDitutup(); return; }
         if (!setuju) return;
-        if (votingService.simpanSuara(anggota, idPemilihan, kandidatTerpilih.getIdKandidat())) {
+        if (votingService.simpanSuara(anggota, idPemilihan, kandidatPilihan.getIdKandidat())) {
             tampilkanHasil(HasilVoteFrame.Status.BERHASIL);
         } else {
             JOptionPane.showMessageDialog(this, "Suara tidak dapat disimpan.", "Voting", JOptionPane.WARNING_MESSAGE);
@@ -223,7 +204,6 @@ public class VotingFrame extends JFrame {
         selesai = true;
         timer.stop();
         JOptionPane.showMessageDialog(this, "Periode pemilihan telah ditutup. Suara belum disimpan.");
-        dispose();
         jalankanKembali();
     }
 
@@ -231,33 +211,19 @@ public class VotingFrame extends JFrame {
         if (selesai) return;
         selesai = true;
         timer.stop();
-        try {
-            HasilVoteFrame hasil = new HasilVoteFrame(this, status, pemilihan.getNamaPemilihan(),
-                    anggota.getNama(), anggota.getNra(), this::jalankanKembali);
-            hasil.setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
-            hasil.addWindowListener(new java.awt.event.WindowAdapter() {
-                @Override public void windowClosing(java.awt.event.WindowEvent e) {
-                    hasil.dispose();
-                    jalankanKembali();
-                }
-            });
-            dispose();
-            hasil.setVisible(true);
-        } catch (IllegalStateException ex) {
-            // HasilVoteFrame lama membutuhkan Assets/check.png; suara sudah tersimpan jika berhasil.
+        if (status == HasilVoteFrame.Status.WAKTU_HABIS) {
+            anggota.tambahPercobaan();
+            if (anggota.getJumlahPercobaan() >= pemilihan.getMaksPercobaan()) {
+                anggota.hanguskanKode();
+            }
+        }
+        if (aksiHasilVote != null) {
+            aksiHasilVote.accept(status);
+        } else {
             JOptionPane.showMessageDialog(this, status == HasilVoteFrame.Status.BERHASIL
                     ? "Suara Anda tercatat." : "Waktu habis, suara belum tercatat.");
-            dispose();
             jalankanKembali();
         }
-    }
-
-    private void kembali() {
-        if (selesai) return;
-        selesai = true;
-        timer.stop();
-        dispose();
-        jalankanKembali();
     }
 
     private void jalankanKembali() {

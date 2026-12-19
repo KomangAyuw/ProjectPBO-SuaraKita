@@ -1,3 +1,4 @@
+
 import java.time.LocalDateTime;
 
 public class Anggota extends Pengguna {
@@ -37,15 +38,15 @@ public class Anggota extends Pengguna {
         this.sudahMemilih = sudahMemilih;
     }
 
-    public String getNra(){
+    public String getNra() {
         return nra;
     }
 
-    public void setNra(String nra){
+    public void setNra(String nra) {
         if (nra != null && !nra.trim().isEmpty()) {
             this.nra = nra.trim().toUpperCase();
         } else {
-            System.out.println("NRA tidak boleh kosong!");
+            throw new IllegalArgumentException("NRA tidak boleh kosong!");
         }
     }
 
@@ -54,7 +55,8 @@ public class Anggota extends Pengguna {
     }
 
     public String getKodeLogin() {
-        return (kodeAkses != null && kodeAkses.isAktif()) ? kodeAkses.getKode() : null;
+        return (kodeAkses != null && kodeAkses.isAktif())
+                ? kodeAkses.getKode() : null;
     }
 
     public boolean isKodeAktif() {
@@ -62,36 +64,54 @@ public class Anggota extends Pengguna {
     }
 
     public LocalDateTime getWaktuKodeDibuat() {
-        return (kodeAkses != null) ? kodeAkses.getWaktuDibuat() : null;
+        return (kodeAkses != null)
+                ? kodeAkses.getWaktuDibuat() : null;
     }
 
-    public void terimaKodeAkses(KodeAkses kodeAksesBaru) {
+    public LocalDateTime getWaktuKodeDigunakan() {
+        return (kodeAkses != null)
+                ? kodeAkses.getWaktuDigunakan() : null;
+    }
+
+    public boolean terimaKodeAkses(KodeAkses kodeAksesBaru) {
         if (kodeAksesBaru == null) {
-            System.out.println("Kode akses tidak boleh null!");
-            return;
+            return false;
         }
-        if (this.kodeAkses != null && this.kodeAkses.isAktif()) {
-            this.kodeAkses.hanguskan();
-        }
-        this.kodeAkses = kodeAksesBaru;
-    }
 
-    public void terimaKodeLogin(String kodeLogin) {
-        if (kodeLogin != null && !kodeLogin.trim().isEmpty()) {
-            terimaKodeAkses(new KodeAkses(kodeLogin, nra, "admin", LocalDateTime.now(), null));
-        } else {
-            System.out.println("Kode login tidak boleh kosong!");
+        if (!dapatMemilih()) {
+            return false;
         }
+
+        if (!nra.equalsIgnoreCase(kodeAksesBaru.getNraAnggota())) {
+            return false;
+        }
+
+        if (isKodeAktif()) {
+            return false;
+        }
+
+        if (kodeAksesBaru.getStatus() != KodeAkses.Status.AKTIF) {
+            return false;
+        }
+
+        this.kodeAkses = kodeAksesBaru;
+        return true;
     }
 
     public boolean cocokkanKode(String inputKode) {
         return kodeAkses != null && kodeAkses.cocokkan(inputKode);
     }
 
-    public void hanguskanKode() {
-        if (this.kodeAkses != null) {
-            this.kodeAkses.hanguskan();
+    public boolean gunakanKodeAkses(String inputKode) {
+        if (!cocokkanKode(inputKode)) {
+            return false;
         }
+
+        return kodeAkses.tandaiDigunakan();
+    }
+
+    public boolean hanguskanKode() {
+        return kodeAkses != null && kodeAkses.hanguskan();
     }
 
     public boolean isBerhakMemilih() {
@@ -118,15 +138,20 @@ public class Anggota extends Pengguna {
         return berhakMemilih && !sudahMemilih;
     }
 
-    // Dipanggil setelah suara berhasil disimpan dan menandai hak pilih terpakai & kode akses digunakan.
     public boolean tandaiSudahMemilih() {
-        if (!dapatMemilih()) {
+        if (!dapatMemilih() || kodeAkses == null) {
             return false;
         }
-        this.sudahMemilih = true;
-        if (this.kodeAkses != null && !this.kodeAkses.tandaiDigunakan()) {
-            this.kodeAkses.hanguskan();
+
+        if (kodeAkses.isAktif()) {
+            kodeAkses.tandaiDigunakan();
         }
+
+        if (kodeAkses.getStatus() != KodeAkses.Status.DIGUNAKAN) {
+            return false;
+        }
+
+        this.sudahMemilih = true;
         return true;
     }
 
@@ -137,13 +162,15 @@ public class Anggota extends Pengguna {
 
     @Override
     public void bukaHalamanUtama() {
-        System.out.println("Membuka halaman utama anggota: " + getNama() + " (NRA: " + nra + ")");
+        System.out.println("Membuka halaman utama anggota: "
+                + getNama() + " (NRA: " + nra + ")");
     }
 
     @Override
     public String getHakAkses() {
-        return "Login menggunakan NRA dan kode akses dari admin, Melihat profil kandidat, memilih jika memenuhi syarat, "
-            + "dan melihat hasil yang telah dirilis.";
+        return "Login menggunakan NRA dan kode akses dari admin, "
+                + "melihat profil kandidat, memilih jika memenuhi syarat, "
+                + "dan melihat hasil yang telah dirilis.";
     }
 
     @Override

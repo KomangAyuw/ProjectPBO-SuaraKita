@@ -1,9 +1,8 @@
 import java.awt.*;
-import java.time.LocalDateTime;
 import java.util.function.Consumer;
 import javax.swing.*;
 
-public class LoginFrame extends JFrame {
+public class LoginFrame extends JPanel {
 
     private AuthService authService;
     private PemilihanService pemilihanService;
@@ -42,13 +41,8 @@ public class LoginFrame extends JFrame {
         }
         this.idPemilihan = idPemilihan;
 
-        setTitle("SuaraKita - Login");
-        setSize(960, 620);
-        setMinimumSize(new Dimension(760, 520));
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
-        getContentPane().setBackground(Theme.WARNA_LATAR);
+        setBackground(Theme.WARNA_LATAR);
         add(buatKontenLogin(), BorderLayout.CENTER);
     }
 
@@ -146,8 +140,6 @@ public class LoginFrame extends JFrame {
         btnKembali.addActionListener(e -> {
             if (aksiKembali != null) {
                 aksiKembali.run();
-            } else {
-                dispose();
             }
         });
 
@@ -370,28 +362,5 @@ public class LoginFrame extends JFrame {
         p.setAlignmentX(Component.LEFT_ALIGNMENT);
         p.setMaximumSize(new Dimension(Integer.MAX_VALUE, p.getPreferredSize().height));
         return p;
-    }
-
-    //buat ngetes hasil tampilannya tanpa perlu hubungin ke main dulu 
-    public static void main(String[] args) {
-        AuthService auth = new AuthService();
-        auth.tambahPengguna(new Admin(1, "admin", "Panitia HMIF", "admin123"));
-        auth.tambahPengguna(new Anggota(2, "NRA-001", "Andi Pratama", true, false));
-        auth.tambahPengguna(new Anggota(3, "NRA-002", "Sinta Dewi", true, true));
-        auth.tambahPengguna(new Anggota(4, "NRA-003", "Budi Santoso", false, false));
-
-        PemilihanService pemilihanService = new PemilihanService();
-        LocalDateTime mulai = LocalDateTime.now().minusHours(1);
-        Pemilihan pemilihan = new Pemilihan("Pemilihan Ketua HMIF 2027", "2026/2027",
-                mulai, mulai.plusHours(8), 300);
-        pemilihan.setIdPemilihan(1);
-        pemilihanService.tambahPemilihan(pemilihan);
-
-        SwingUtilities.invokeLater(() -> {
-            LoginFrame frame = new LoginFrame(auth, pemilihanService, 1);
-            frame.setAksiLoginBerhasil(p -> JOptionPane.showMessageDialog(frame,
-                    "Login berhasil: " + p.getNama() + " (" + p.getRole() + ")"));
-            frame.setVisible(true);
-        });
     }
 }

@@ -2,19 +2,18 @@ import java.awt.*;
 import java.io.File;
 import javax.swing.*;
 
-public class HasilVoteFrame extends JFrame {
+public class HasilVoteFrame extends JPanel {
 
     public enum Status {
         BERHASIL, WAKTU_HABIS
     }
 
-    private static final Color LATAR = new Color(245, 247, 252);
     private static final Color HIJAU = new Color(22, 101, 52);
     private static final Color LATAR_HIJAU = new Color(220, 252, 231);
     private static final Color AMBER = new Color(180, 83, 9);
     private static final Color LATAR_AMBER = new Color(254, 243, 199);
 
-    public HasilVoteFrame(Frame pemilik, Status status, String namaPemilihan,
+    public HasilVoteFrame(Component pemilik, Status status, String namaPemilihan,
                           String namaPemilih, String identitasPemilih, Runnable aksiTombol) {
         if (status == null) {
             throw new IllegalArgumentException("Status hasil vote tidak boleh null.");
@@ -23,43 +22,12 @@ public class HasilVoteFrame extends JFrame {
         String judulPemilihan = teksAtauDefault(namaPemilihan, "Pemilihan");
         String nama = teksAtauDefault(namaPemilih, "");
         String identitas = teksAtauDefault(identitasPemilih, "");
+        String infoUser = nama + (identitas.isEmpty() ? "" : " \u00B7 " + identitas);
 
-        setTitle(judulPemilihan + " - Hasil Vote");
-        setSize(960, 620);
-        setMinimumSize(new Dimension(640, 480));
-        setLocationRelativeTo(pemilik);
-        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-
-        JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(LATAR);
-        root.add(buatHeader(judulPemilihan, nama, identitas), BorderLayout.NORTH);
-        root.add(buatKartu(status, judulPemilihan, aksiTombol), BorderLayout.CENTER);
-        setContentPane(root);
-    }
-
-    private JPanel buatHeader(String judulPemilihan, String namaPemilih, String identitasPemilih) {
-        JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(Color.WHITE);
-        header.setBorder(BorderFactory.createEmptyBorder(10, 22, 10, 22));
-
-        JLabel logo = new JLabel("SK", SwingConstants.CENTER);
-        logo.setOpaque(true);
-        logo.setBackground(Theme.NAVY);
-        logo.setForeground(Theme.KUNING);
-        logo.setFont(new Font("SansSerif", Font.BOLD, 11));
-        logo.setPreferredSize(new Dimension(28, 28));
-
-        JLabel judul = Theme.label(judulPemilihan, new Font("SansSerif", Font.BOLD, 12), Theme.NAVY);
-        JPanel identitasAplikasi = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        identitasAplikasi.setOpaque(false);
-        identitasAplikasi.add(logo);
-        identitasAplikasi.add(judul);
-
-        JLabel pemilih = Theme.label(namaPemilih + (identitasPemilih.isEmpty()
-                ? "" : " · " + identitasPemilih), Theme.FONT_DESC, Theme.NAVY);
-        header.add(identitasAplikasi, BorderLayout.WEST);
-        header.add(pemilih, BorderLayout.EAST);
-        return header;
+        setLayout(new BorderLayout());
+        setBackground(Theme.WARNA_LATAR);
+        add(Theme.buatBanner(judulPemilihan, infoUser), BorderLayout.NORTH);
+        add(buatKartu(status, judulPemilihan, aksiTombol), BorderLayout.CENTER);
     }
 
     private JPanel buatKartu(Status status, String namaPemilihan, Runnable aksiTombol) {
@@ -104,7 +72,6 @@ public class HasilVoteFrame extends JFrame {
         tombol.setMaximumSize(new Dimension(320, 38));
         tombol.setAlignmentX(Component.CENTER_ALIGNMENT);
         tombol.addActionListener(e -> {
-            dispose();
             if (aksiTombol != null) {
                 aksiTombol.run();
             }
@@ -119,7 +86,7 @@ public class HasilVoteFrame extends JFrame {
         kartu.add(tombol);
 
         JPanel pembungkus = new JPanel(new GridBagLayout());
-        pembungkus.setBackground(LATAR);
+        pembungkus.setBackground(Theme.WARNA_LATAR);
         pembungkus.add(kartu);
         return pembungkus;
     }
@@ -152,15 +119,20 @@ public class HasilVoteFrame extends JFrame {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(latar);
+            g2.fillOval(1, 1, 46, 46);
             if (berhasil) {
-                g2.setColor(latar);
-                g2.fillOval(1, 1, 46, 46);
-                ikonCentang.paintIcon(this, g2,
-                        (getWidth() - ikonCentang.getIconWidth()) / 2,
-                        (getHeight() - ikonCentang.getIconHeight()) / 2);
+                if (ikonCentang != null) {
+                    ikonCentang.paintIcon(this, g2,
+                            (getWidth() - ikonCentang.getIconWidth()) / 2,
+                            (getHeight() - ikonCentang.getIconHeight()) / 2);
+                } else {
+                    g2.setColor(warna);
+                    g2.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    g2.drawLine(15, 25, 21, 31);
+                    g2.drawLine(21, 31, 33, 18);
+                }
             } else {
-                g2.setColor(latar);
-                g2.fillOval(1, 1, 46, 46);
                 g2.setColor(warna);
                 g2.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                 g2.drawOval(15, 15, 18, 18);
@@ -184,19 +156,7 @@ public class HasilVoteFrame extends JFrame {
                     return new ImageIcon(gambar);
                 }
             }
-            throw new IllegalStateException(
-                    "Gambar centang tidak ditemukan. Pastikan file Assets\\check.png tersedia.");
+            return null;
         }
-    }
-
-    public static void main(String[] args) {
-        Status status = Status.BERHASIL;
-        // kalok mau liat yang berhasil ubah jadi
-        // Status status = Status.BERHASIL;
-        SwingUtilities.invokeLater(() -> {
-            HasilVoteFrame frame = new HasilVoteFrame(null, status,
-                    "Pemilihan Ketua HMIF 2027", "Andi Pratama", "NRA-001", null);
-            frame.setVisible(true);
-        });
     }
 }
