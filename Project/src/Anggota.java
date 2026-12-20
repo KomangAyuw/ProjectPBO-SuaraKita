@@ -1,20 +1,14 @@
-
-import java.time.LocalDateTime;
-
 public class Anggota extends Pengguna {
 
     private String nra;
-    private KodeAkses kodeAkses;
     private boolean berhakMemilih;
     private boolean sudahMemilih;
-    private int jumlahPercobaan;
 
     public Anggota() {
         super();
         setRole("ANGGOTA");
         this.berhakMemilih = false;
         this.sudahMemilih = false;
-        this.jumlahPercobaan = 0;
     }
 
     public Anggota(String nra, String nama) {
@@ -50,114 +44,21 @@ public class Anggota extends Pengguna {
         }
     }
 
-    public KodeAkses getKodeAkses() {
-        return kodeAkses;
-    }
-
-    public String getKodeLogin() {
-        return (kodeAkses != null && kodeAkses.isAktif())
-                ? kodeAkses.getKode() : null;
-    }
-
-    public boolean isKodeAktif() {
-        return kodeAkses != null && kodeAkses.isAktif();
-    }
-
-    public LocalDateTime getWaktuKodeDibuat() {
-        return (kodeAkses != null)
-                ? kodeAkses.getWaktuDibuat() : null;
-    }
-
-    public LocalDateTime getWaktuKodeDigunakan() {
-        return (kodeAkses != null)
-                ? kodeAkses.getWaktuDigunakan() : null;
-    }
-
-    public boolean terimaKodeAkses(KodeAkses kodeAksesBaru) {
-        if (kodeAksesBaru == null) {
-            return false;
-        }
-
-        if (!dapatMemilih()) {
-            return false;
-        }
-
-        if (!nra.equalsIgnoreCase(kodeAksesBaru.getNraAnggota())) {
-            return false;
-        }
-
-        if (isKodeAktif()) {
-            return false;
-        }
-
-        if (kodeAksesBaru.getStatus() != KodeAkses.Status.AKTIF) {
-            return false;
-        }
-
-        this.kodeAkses = kodeAksesBaru;
-        return true;
-    }
-
-    public boolean cocokkanKode(String inputKode) {
-        return kodeAkses != null && kodeAkses.cocokkan(inputKode);
-    }
-
-    public boolean gunakanKodeAkses(String inputKode) {
-        if (!cocokkanKode(inputKode)) {
-            return false;
-        }
-
-        return kodeAkses.tandaiDigunakan();
-    }
-
-    public boolean hanguskanKode() {
-        return kodeAkses != null && kodeAkses.hanguskan();
-    }
-
     public boolean isBerhakMemilih() {
         return berhakMemilih;
-    }
-
-    public void setBerhakMemilih(boolean berhakMemilih) {
-        this.berhakMemilih = berhakMemilih;
     }
 
     public boolean isSudahMemilih() {
         return sudahMemilih;
     }
 
-    public int getJumlahPercobaan() {
-        return jumlahPercobaan;
-    }
-
-    public void tambahPercobaan() {
-        this.jumlahPercobaan++;
-    }
-
     public boolean dapatMemilih() {
         return berhakMemilih && !sudahMemilih;
     }
 
-    public boolean tandaiSudahMemilih() {
-        if (!dapatMemilih() || kodeAkses == null) {
-            return false;
-        }
-
-        if (kodeAkses.isAktif()) {
-            kodeAkses.tandaiDigunakan();
-        }
-
-        if (kodeAkses.getStatus() != KodeAkses.Status.DIGUNAKAN) {
-            return false;
-        }
-
-        this.sudahMemilih = true;
-        return true;
-    }
-
     @Override
     public boolean validasiFormatKredensial() {
-        return nra != null && !nra.trim().isEmpty() && isKodeAktif();
+        return nra != null && !nra.trim().isEmpty();
     }
 
     @Override
@@ -181,7 +82,6 @@ public class Anggota extends Pengguna {
                 ", nama='" + getNama() + '\'' +
                 ", berhakMemilih=" + berhakMemilih +
                 ", sudahMemilih=" + sudahMemilih +
-                ", kodeAktif=" + isKodeAktif() +
                 '}';
     }
 }

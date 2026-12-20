@@ -8,9 +8,6 @@ public final class HakPilihDAO {
         this.db = java.util.Objects.requireNonNull(db);
     }
 
-    public record HakPilih(int id, int idAnggota, int idPemilihan, boolean berhakMemilih,
-                           boolean sudahMemilih, String alasanPemblokiran) {}
-
     public record Partisipasi(int totalAnggota, int totalBerhak, int sudahMemilih,
                               int belumMemilih, double persentase) {}
 
@@ -22,19 +19,6 @@ public final class HakPilihDAO {
             ps.setInt(1, anggota);
             ps.setInt(2, pemilihan);
             ps.executeUpdate();
-        }
-    }
-
-    public Optional<HakPilih> cari(int anggota, int pemilihan) throws SQLException {
-        try (PreparedStatement ps = db.prepareStatement("SELECT * FROM hak_pilih WHERE id_anggota=? AND id_pemilihan=?")) {
-            ps.setInt(1, anggota);
-            ps.setInt(2, pemilihan);
-            try (ResultSet r = ps.executeQuery()) {
-                if (!r.next()) return Optional.empty();
-                return Optional.of(new HakPilih(r.getInt("id_hak_pilih"), anggota, pemilihan,
-                                r.getBoolean("berhak_memilih"), r.getBoolean("sudah_memilih"),
-                                r.getString("alasan_pemblokiran")));
-            }
         }
     }
 

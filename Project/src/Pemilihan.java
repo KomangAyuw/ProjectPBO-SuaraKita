@@ -1,6 +1,5 @@
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 
 public class Pemilihan {
 
@@ -10,10 +9,6 @@ public class Pemilihan {
         public static Mode dariDb(String teks) {
             return valueOf(teks.trim().toUpperCase());
         }
-
-        public String keDb() {
-            return name().toLowerCase();
-        }
     }
 
     public enum Status {
@@ -21,10 +16,6 @@ public class Pemilihan {
 
         public static Status dariDb(String teks) {
             return valueOf(teks.trim().toUpperCase());
-        }
-
-        public String keDb() {
-            return name().toLowerCase();
         }
     }
 
@@ -40,14 +31,11 @@ public class Pemilihan {
     private Status status;
     private Mode modeStatus;
     private boolean hasilDirilis;
-    private LocalDateTime waktuRilis;
-    private int maksPercobaan;
 
     public Pemilihan() {
         this.modeStatus = Mode.OTOMATIS;
         this.status = Status.BELUM_DIMULAI;
         this.durasiMemilih = 120;
-        this.maksPercobaan = 3;
         this.hasilDirilis = false;
     }
 
@@ -63,7 +51,7 @@ public class Pemilihan {
     // Untuk data dari database.
     public Pemilihan(int idPemilihan, String namaPemilihan, String periode,
                      LocalDateTime waktuMulai, LocalDateTime waktuSelesai, int durasiMemilih,
-                     Status status, Mode modeStatus, boolean hasilDirilis, LocalDateTime waktuRilis) {
+                     Status status, Mode modeStatus, boolean hasilDirilis) {
         this();
         setIdPemilihan(idPemilihan);
         setNamaPemilihan(namaPemilihan);
@@ -74,7 +62,6 @@ public class Pemilihan {
         setStatus(status);
         setModeStatus(modeStatus);
         this.hasilDirilis = hasilDirilis;
-        this.waktuRilis = waktuRilis;
     }
 
     public int getIdPemilihan() {
@@ -148,10 +135,6 @@ public class Pemilihan {
         }
     }
 
-    public Status getStatusTersimpan() {
-        return status;
-    }
-
     public void setStatus(Status status) {
         if (status != null) {
             this.status = status;
@@ -176,39 +159,6 @@ public class Pemilihan {
         return hasilDirilis;
     }
 
-    public LocalDateTime getWaktuRilis() {
-        return waktuRilis;
-    }
-
-    public int getMaksPercobaan() {
-        return maksPercobaan;
-    }
-
-    public void setMaksPercobaan(int maksPercobaan) {
-        if (maksPercobaan > 0) {
-            this.maksPercobaan = maksPercobaan;
-        } else {
-            System.out.println("Batas percobaan harus lebih dari 0!");
-        }
-    }
-
-    // ---------- kontrol manual oleh admin ----------
-
-    public void bukaManual() {
-        this.modeStatus = Mode.MANUAL;
-        this.status = Status.DIBUKA;
-    }
-
-    public void tutupManual() {
-        this.modeStatus = Mode.MANUAL;
-        this.status = Status.DITUTUP;
-    }
-
-    public void kembaliKeJadwal(LocalDateTime sekarang) {
-        this.modeStatus = Mode.OTOMATIS;
-        sinkronkanStatus(sekarang);
-    }
-
     // ---------- status dan aturan ----------
 
     // 'sekarang' diberikan dari luar agar bisa memakai jam server database (SELECT NOW()).
@@ -226,78 +176,6 @@ public class Pemilihan {
             return Status.DIBUKA;
         }
         return Status.DITUTUP;
-    }
-
-    public void sinkronkanStatus(LocalDateTime sekarang) {
-        this.status = getStatus(sekarang);
-    }
-
-    public boolean isDibuka(LocalDateTime sekarang) {
-        return getStatus(sekarang) == Status.DIBUKA;
-    }
-
-    public boolean rilisHasil(LocalDateTime sekarang) {
-        if (sekarang == null) {
-            System.out.println("Waktu rilis tidak boleh kosong!");
-            return false;
-        }
-        if (hasilDirilis) {
-            System.out.println("Hasil sudah dirilis!");
-            return false;
-        }
-        if (getStatus(sekarang) != Status.DITUTUP) {
-            System.out.println("Hasil hanya dapat dirilis setelah pemilihan ditutup!");
-            return false;
-        }
-        this.hasilDirilis = true;
-        this.waktuRilis = sekarang;
-        return true;
-    }
-
-    public boolean bolehMemilih(Anggota anggota, LocalDateTime sekarang) {
-        return anggota != null && anggota.dapatMemilih() && isDibuka(sekarang);
-    }
-
-    public int sisaPercobaan(int jumlahPercobaan) {
-        return Math.max(0, maksPercobaan - jumlahPercobaan);
-    }
-
-    // ---------- rekap hasil ----------
-
-    public int hitungTotalSuara(List<Kandidat> daftar) {
-        int total = 0;
-        if (daftar != null) {
-            for (Kandidat k : daftar) {
-                total += k.getJumlahSuara();
-            }
-        }
-        return total;
-    }
-
-    // Mengembalikan null jika daftar kosong atau suara tertinggi seri.
-    public Kandidat tentukanPemenang(List<Kandidat> daftar) {
-        if (daftar == null || daftar.isEmpty()) {
-            return null;
-        }
-        Kandidat terbanyak = daftar.get(0);
-        boolean seri = false;
-        for (int i = 1; i < daftar.size(); i++) {
-            Kandidat k = daftar.get(i);
-            if (k.getJumlahSuara() > terbanyak.getJumlahSuara()) {
-                terbanyak = k;
-                seri = false;
-            } else if (k.getJumlahSuara() == terbanyak.getJumlahSuara()) {
-                seri = true;
-            }
-        }
-        return seri ? null : terbanyak;
-    }
-
-    public double hitungPersentase(int jumlahSuara, int totalSuara) {
-        if (totalSuara <= 0) {
-            return 0.0;
-        }
-        return jumlahSuara * 100.0 / totalSuara;
     }
 
     public String getRingkasanJadwal() {

@@ -40,10 +40,6 @@ public abstract class Pengguna {
         }
     }
 
-    public String getRole() {
-        return role;
-    }
-
     public void setRole(String role) {
         if (role != null && !role.trim().isEmpty()) {
             this.role = role.trim().toUpperCase();

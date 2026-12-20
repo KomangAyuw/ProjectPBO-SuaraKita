@@ -21,7 +21,6 @@ public class KodeAkses {
     private String dibuatOlehAdmin;
     private LocalDateTime waktuDibuat;
     private LocalDateTime waktuKadaluarsa;
-    private LocalDateTime waktuDigunakan;
     private Status status;
 
     public KodeAkses(String nraAnggota, String dibuatOlehAdmin) {
@@ -45,7 +44,6 @@ public class KodeAkses {
         this.waktuDibuat = (waktuDibuat != null) ? waktuDibuat : LocalDateTime.now();
         int menit = (masaBerlakuMenit > 0) ? masaBerlakuMenit : MASA_BERLAKU_MENIT_DEFAULT;
         this.waktuKadaluarsa = this.waktuDibuat.plusMinutes(menit);
-        this.waktuDigunakan = null;
         this.status = Status.AKTIF;
     }
 
@@ -75,10 +73,6 @@ public class KodeAkses {
         }
     }
 
-    public String getNraAnggota() {
-        return nraAnggota;
-    }
-
     public final void setNraAnggota(String nraAnggota) {
         if (nraAnggota != null && !nraAnggota.trim().isEmpty()) {
             this.nraAnggota = nraAnggota.trim().toUpperCase();
@@ -87,30 +81,10 @@ public class KodeAkses {
         }
     }
 
-    public String getDibuatOlehAdmin() {
-        return dibuatOlehAdmin;
-    }
-
     public final void setDibuatOlehAdmin(String dibuatOlehAdmin) {
         this.dibuatOlehAdmin =
                 (dibuatOlehAdmin == null || dibuatOlehAdmin.trim().isEmpty())
                 ? "admin" : dibuatOlehAdmin.trim();
-    }
-
-    public LocalDateTime getWaktuDibuat() {
-        return waktuDibuat;
-    }
-
-    public LocalDateTime getWaktuKadaluarsa() {
-        return waktuKadaluarsa;
-    }
-
-    public void setWaktuKadaluarsa(LocalDateTime waktuKadaluarsa) {
-        this.waktuKadaluarsa = waktuKadaluarsa;
-    }
-
-    public LocalDateTime getWaktuDigunakan() {
-        return waktuDigunakan;
     }
 
     public Status getStatus() {
@@ -125,45 +99,6 @@ public class KodeAkses {
         return status;
     }
 
-    public boolean isKadaluarsa() {
-        return getStatus() == Status.KADALUARSA;
-    }
-
-    public boolean isAktif() {
-        return isAktif(LocalDateTime.now());
-    }
-
-    public boolean isAktif(LocalDateTime sekarang) {
-        return getStatus(sekarang) == Status.AKTIF;
-    }
-
-    public boolean cocokkan(String inputKode) {
-        return cocokkan(inputKode, LocalDateTime.now());
-    }
-
-    public boolean cocokkan(String inputKode, LocalDateTime sekarang) {
-        return isAktif(sekarang)
-                && inputKode != null
-                && this.kode.equalsIgnoreCase(inputKode.trim());
-    }
-
-    public boolean tandaiDigunakan() {
-        if (!isAktif()) {
-            return false;
-        }
-        this.status = Status.DIGUNAKAN;
-        this.waktuDigunakan = LocalDateTime.now();
-        return true;
-    }
-
-    public boolean hanguskan() {
-        if (getStatus() != Status.AKTIF) {
-            return false;
-        }
-        this.status = Status.HANGUS;
-        return true;
-    }
-
     @Override
     public String toString() {
         return "KodeAkses{" +
@@ -172,7 +107,6 @@ public class KodeAkses {
                 ", status=" + getStatus() +
                 ", waktuDibuat=" + waktuDibuat +
                 ", waktuKadaluarsa=" + waktuKadaluarsa +
-                ", waktuDigunakan=" + waktuDigunakan +
                 '}';
     }
 }
