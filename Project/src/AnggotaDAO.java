@@ -117,17 +117,6 @@ public final class AnggotaDAO {
         }
     }
 
-    public boolean hapus(int id) throws SQLException {
-
-        try (PreparedStatement ps =
-                db.prepareStatement(
-                        "DELETE FROM anggota WHERE id_anggota=?")) {
-
-            ps.setInt(1, id);
-            return ps.executeUpdate() == 1;
-        }
-    }
-
     public void hapusDariPemilihan(int anggota, int pemilihan)
             throws SQLException {
 

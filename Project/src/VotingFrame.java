@@ -9,7 +9,6 @@ public class VotingFrame extends JPanel {
     private final PemilihanService pemilihanService;
     private final VotingService votingService;
     private final int idPemilihan;
-    private final Pemilihan pemilihan;
     private final Runnable aksiKembali;
     private Consumer<HasilVoteFrame.Status> aksiHasilVote;
 
@@ -35,7 +34,7 @@ public class VotingFrame extends JPanel {
         this.votingService = votingService;
         this.idPemilihan = idPemilihan;
         this.aksiKembali = aksiKembali;
-        this.pemilihan = pemilihanService.cariPemilihan(idPemilihan);
+        Pemilihan pemilihan = pemilihanService.cariPemilihan(idPemilihan);
         if (pemilihan == null || anggota == null || !anggota.dapatMemilih()
                 || !pemilihanService.isPemilihanDibuka(idPemilihan)) {
             throw new IllegalStateException("Sesi pemilihan tidak dapat dimulai.");
@@ -64,10 +63,6 @@ public class VotingFrame extends JPanel {
 
     public void setAksiHasilVote(Consumer<HasilVoteFrame.Status> aksiHasilVote) {
         this.aksiHasilVote = aksiHasilVote;
-    }
-
-    public void hentikanTimer() {
-        timer.stop();
     }
 
     private JPanel buatKonten(List<Kandidat> daftar) {

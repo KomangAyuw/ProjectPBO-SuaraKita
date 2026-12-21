@@ -32,10 +32,6 @@ public class Admin extends Pengguna {
         }
     }
 
-    public String getPasswordHash() {
-        return passwordHash;
-    }
-
     public void setPasswordHash(String passwordHash) {
         if (passwordHash != null && !passwordHash.trim().isEmpty()) {
             this.passwordHash = passwordHash;
@@ -46,34 +42,6 @@ public class Admin extends Pengguna {
 
     public boolean cocokkanPassword(String inputPassword) {
         return HashUtil.cocok(inputPassword, passwordHash);
-    }
-
-    public static String generateKodeAcak(int panjang) {
-        return KodeAkses.generateKodeAcak(panjang);
-    }
-
-    public KodeAkses terbitkanKodeAkses(Anggota anggota) {
-        if (anggota == null) {
-            System.out.println("Data anggota tidak ditemukan.");
-            return null;
-        }
-        if (!anggota.dapatMemilih()) {
-            System.out.println("Anggota tidak memenuhi syarat atau sudah memilih.");
-            return null;
-        }
-        if (anggota.isKodeAktif()) {
-            anggota.hanguskanKode();
-        }
-        KodeAkses kodeAkses = new KodeAkses(anggota.getNra(), username);
-        if (!anggota.terimaKodeAkses(kodeAkses)) {
-            return null;
-        }
-        return kodeAkses;
-    }
-
-    public String generateKodeUntukAnggota(Anggota anggota) {
-        KodeAkses kodeAkses = terbitkanKodeAkses(anggota);
-        return (kodeAkses != null) ? kodeAkses.getKode() : null;
     }
 
     @Override
@@ -91,10 +59,6 @@ public class Admin extends Pengguna {
     public String getHakAkses() {
         return "Mengelola data anggota dan kandidat, meng-generate kode akses anggota, "
                 + "mengatur pemilihan, dan merilis hasil.";
-    }
-
-    public boolean dapatMemilih() {
-        return false;
     }
 
     @Override

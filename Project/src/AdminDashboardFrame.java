@@ -12,7 +12,6 @@ public class AdminDashboardFrame extends JPanel {
     private final PemilihanService jadwal;
     private final VotingService voting;
     private final int id;
-    private final Runnable keluar;
     private final JPanel isi = new JPanel(new BorderLayout(0, 20));
     static final DateTimeFormatter FORMAT_JADWAL = DateTimeFormatter.ofPattern("dd-MM-uuuu HH:mm")
             .withResolverStyle(java.time.format.ResolverStyle.STRICT);
@@ -29,7 +28,6 @@ public class AdminDashboardFrame extends JPanel {
         this.jadwal = jadwal;
         this.voting = voting;
         this.id = id;
-        this.keluar = keluar;
         setLayout(new BorderLayout());
         setBackground(LATAR);
         tambahSidebar();

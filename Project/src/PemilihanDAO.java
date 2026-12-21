@@ -64,7 +64,7 @@ public final class PemilihanDAO {
                         r.getObject("waktu_mulai", LocalDateTime.class),
                         r.getObject("waktu_selesai", LocalDateTime.class), r.getInt("durasi_memilih"),
                         Pemilihan.Status.dariDb(r.getString("status")), Pemilihan.Mode.dariDb(r.getString("mode_status")),
-                        r.getBoolean("hasil_dirilis"), r.getObject("waktu_rilis", LocalDateTime.class)));
+                        r.getBoolean("hasil_dirilis")));
             }
         }
     }

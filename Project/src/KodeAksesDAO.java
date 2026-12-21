@@ -1,7 +1,5 @@
 import java.sql.*;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
 public final class KodeAksesDAO {
@@ -69,20 +67,6 @@ public final class KodeAksesDAO {
                 r.getObject("waktu_kadaluarsa", LocalDateTime.class),
                 r.getObject("waktu_digunakan", LocalDateTime.class),
                 KodeAkses.Status.valueOf(r.getString("status_efektif")));
-    }
-
-    public List<Riwayat> riwayat(int anggota, int pemilihan) throws SQLException {
-        try (PreparedStatement ps = db.prepareStatement(DATA_RIWAYAT + "ORDER BY id_kode DESC")) {
-            ps.setInt(1, anggota);
-            ps.setInt(2, pemilihan);
-            try (ResultSet r = ps.executeQuery()) {
-                List<Riwayat> hasil = new ArrayList<>();
-                while (r.next()) {
-                    hasil.add(baca(r));
-                }
-                return hasil;
-            }
-        }
     }
 
     public void hanguskan(int anggota, int pemilihan) throws SQLException {

@@ -67,10 +67,6 @@ public class Theme {
                 || "Segoe UI".equalsIgnoreCase(f.getName()));
     }
 
-    public static JLabel judul(String teks) {
-        return label(teks, FONT_JUDUL, NAVY);
-    }
-
     public static JLabel subjudul(String teks) {
         return label(teks, FONT_SUBJUDUL, ABU);
     }

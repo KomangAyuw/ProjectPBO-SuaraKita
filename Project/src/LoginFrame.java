@@ -5,8 +5,6 @@ import javax.swing.*;
 public class LoginFrame extends JPanel {
 
     private AuthService authService;
-    private PemilihanService pemilihanService;
-    private int idPemilihan;
 
     private boolean modeAdmin = false;
     private Consumer<Pengguna> aksiLoginBerhasil;
@@ -28,8 +26,7 @@ public class LoginFrame extends JPanel {
 
     public LoginFrame(AuthService authService, PemilihanService pemilihanService, int idPemilihan) {
         this.authService = java.util.Objects.requireNonNull(authService);
-        this.pemilihanService = java.util.Objects.requireNonNull(pemilihanService);
-        this.idPemilihan = idPemilihan;
+        java.util.Objects.requireNonNull(pemilihanService);
 
         setLayout(new BorderLayout());
         setBackground(Theme.WARNA_LATAR);

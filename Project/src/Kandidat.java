@@ -124,10 +124,6 @@ public class Kandidat {
         }
     }
 
-    public void tambahSuara() {
-        this.jumlahSuara++;
-    }
-
     @Override
     public String toString() {
         return String.format("Kandidat %02d - %s", nomorUrut, getNamaKetua());

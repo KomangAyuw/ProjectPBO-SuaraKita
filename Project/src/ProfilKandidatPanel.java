@@ -18,7 +18,6 @@ public class ProfilKandidatPanel extends JPanel {
     private JLabel lblInfo;
     private Theme.PillLabel pillTimer;
     private Runnable aksiMulai;
-    private Runnable aksiKembali;
     private Runnable aksiKeluar;
 
     private Timer timerSesi;
@@ -52,8 +51,6 @@ public class ProfilKandidatPanel extends JPanel {
             hentikanTimerSesi();
             if (aksiKeluar != null) {
                 aksiKeluar.run();
-            } else if (aksiKembali != null) {
-                aksiKembali.run();
             }
         });
 
@@ -116,10 +113,6 @@ public class ProfilKandidatPanel extends JPanel {
 
     public void setAksiMulai(Runnable aksiMulai) {
         this.aksiMulai = aksiMulai;
-    }
-
-    public void setAksiKembali(Runnable aksiKembali) {
-        this.aksiKembali = aksiKembali;
     }
 
     public void setAksiKeluar(Runnable aksiKeluar) {
