@@ -26,16 +26,16 @@ public class LoginFrame extends JPanel {
 
     public LoginFrame(AuthService authService, PemilihanService pemilihanService, int idPemilihan) {
         this.authService = java.util.Objects.requireNonNull(authService);
-        java.util.Objects.requireNonNull(pemilihanService);
+        Pemilihan aktif = java.util.Objects.requireNonNull(pemilihanService).cariPemilihan(idPemilihan);
 
         setLayout(new BorderLayout());
         setBackground(Theme.WARNA_LATAR);
-        add(buatKontenLogin(), BorderLayout.CENTER);
+        add(buatKontenLogin(aktif), BorderLayout.CENTER);
     }
 
-    private JPanel buatKontenLogin() {
+    private JPanel buatKontenLogin(Pemilihan aktif) {
         JPanel konten = new JPanel(new GridLayout(1, 2));
-        konten.add(buatPanelKiri());
+        konten.add(buatPanelKiri(aktif));
         konten.add(buatPanelKanan());
         return konten;
     }
@@ -48,8 +48,8 @@ public class LoginFrame extends JPanel {
         this.aksiKembali = aksiKembali;
     }
 
-    // Pannel kiri
-    private JPanel buatPanelKiri() {
+    // Panel kiri
+    private JPanel buatPanelKiri(Pemilihan aktif) {
         JPanel kiri = new JPanel(new BorderLayout()) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -75,7 +75,6 @@ public class LoginFrame extends JPanel {
         panelLogo.add(lblLogo);
         panelLogo.add(lblNamaApp);
 
-        Pemilihan aktif = pemilihanService.cariPemilihan(idPemilihan);
         JLabel lblJudul = Theme.label("<html><div style='width:300px'>"
                 + aktif.getNamaPemilihan().replace("&", "&amp;").replace("<", "&lt;")
                 + "<br>" + aktif.getPeriode().replace("&", "&amp;").replace("<", "&lt;") + "</div></html>",
