@@ -78,7 +78,10 @@ public class LoginFrame extends JPanel {
         panelLogo.add(lblLogo);
         panelLogo.add(lblNamaApp);
 
-        JLabel lblJudul = Theme.label("<html>Pemilihan Ketua<br>HMIF 2027</html>",
+        Pemilihan aktif = pemilihanService.cariPemilihan(idPemilihan);
+        JLabel lblJudul = Theme.label("<html><div style='width:300px'>"
+                + aktif.getNamaPemilihan().replace("&", "&amp;").replace("<", "&lt;")
+                + "<br>" + aktif.getPeriode().replace("&", "&amp;").replace("<", "&lt;") + "</div></html>",
                 new Font("SansSerif", Font.BOLD, 30), Color.WHITE);
         lblJudul.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -96,7 +99,7 @@ public class LoginFrame extends JPanel {
         tengah.add(lblDesc);
         tengah.add(Box.createVerticalStrut(110));
 
-        JLabel lblFooter = Theme.label("Panitia Pemilihan Umum HMIF 2027", Theme.FONT_DESC, new Color(200, 214, 255));
+        JLabel lblFooter = Theme.label("Panitia Pemilihan Umum HMIF " + aktif.getPeriode(), Theme.FONT_DESC, new Color(200, 214, 255));
 
         kiri.add(panelLogo, BorderLayout.NORTH);
         kiri.add(tengah, BorderLayout.CENTER);

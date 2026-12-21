@@ -14,6 +14,18 @@ public final class HakPilihDAO {
     public record Partisipasi(int totalAnggota, int totalBerhak, int sudahMemilih,
                               int belumMemilih, double persentase) {}
 
+    public void salinDaftarPemilih(int sebelumnya, int baru) throws SQLException {
+        try (var ps = db.prepareStatement("""
+                INSERT INTO hak_pilih (id_anggota, id_pemilihan, berhak_memilih, sudah_memilih, alasan_pemblokiran)
+                SELECT id_anggota, ?, berhak_memilih, 0, alasan_pemblokiran
+                FROM hak_pilih WHERE id_pemilihan=?
+                """)) {
+            ps.setInt(1, baru);
+            ps.setInt(2, sebelumnya);
+            ps.executeUpdate();
+        }
+    }
+
     public void daftarAnggota(int anggota, int pemilihan) throws SQLException {
         try (PreparedStatement ps = db.prepareStatement("""
                 INSERT INTO hak_pilih(id_anggota,id_pemilihan) VALUES (?,?)

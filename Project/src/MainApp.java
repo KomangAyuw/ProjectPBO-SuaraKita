@@ -3,10 +3,10 @@ import java.time.LocalDateTime;
 import javax.swing.*;
 
 public class MainApp {
-    private final AuthService authService;
+    private AuthService authService;
     private final PemilihanService pemilihanService;
-    private final int idPemilihan;
-    private final VotingService votingService;
+    private int idPemilihan;
+    private VotingService votingService;
 
     private JFrame frameUtama;
     private CardLayout cardLayout;
@@ -45,10 +45,31 @@ public class MainApp {
             }
         }
         panel.setName(namaKartu);
+        panel.addPropertyChangeListener(PantauPemilihan.PERIODE_BARU, e -> {
+            if ((int) e.getOldValue() == idPemilihan) pindahPemilihan((int) e.getNewValue());
+        });
         panelKartu.add(panel, namaKartu);
         cardLayout.show(panelKartu, namaKartu);
         panelKartu.revalidate();
         panelKartu.repaint();
+    }
+
+    private void pindahPemilihan(int baru) {
+        pemilihanService.perbaruiStatusPemilihan(baru);
+        authService = authService.pindahPemilihan(baru);
+        idPemilihan = baru;
+        votingService = new VotingService(pemilihanService, authService, baru);
+        tampilkanGrafikWelcome = false;
+        panelKartu.removeAll();
+        if (authService.getPenggunaAktif() instanceof Admin admin) bukaDashboard(admin);
+        else bukaWelcome(false);
+    }
+
+    private void bukaDashboard(Admin admin) {
+        AdminDashboardFrame dashboard = new AdminDashboardFrame(admin, authService,
+                pemilihanService, votingService, idPemilihan, () -> bukaWelcome(tampilkanGrafikWelcome));
+        frameUtama.setTitle("SuaraKita - Dashboard Admin");
+        tampilkanLayar("ADMIN", dashboard);
     }
 
     private void bukaWelcome(boolean tampilkanGrafik) {
@@ -62,20 +83,13 @@ public class MainApp {
 
     private void bukaLogin() {
         LoginFrame login = new LoginFrame(authService, pemilihanService, idPemilihan);
+        PantauPemilihan.status(login, pemilihanService, idPemilihan, () -> {});
         login.setAksiKembali(() -> bukaWelcome(tampilkanGrafikWelcome));
         login.setAksiLoginBerhasil(pengguna -> {
             if (pengguna instanceof Anggota) {
                 bukaBerandaAnggota((Anggota) pengguna);
-            } else if (pengguna instanceof Admin) {
-                AdminDashboardFrame dashboard = new AdminDashboardFrame(
-                        (Admin) pengguna,
-                        authService,
-                        pemilihanService,
-                        votingService,
-                        idPemilihan,
-                        () -> bukaWelcome(tampilkanGrafikWelcome));
-                frameUtama.setTitle("SuaraKita - Dashboard Admin");
-                tampilkanLayar("ADMIN", dashboard);
+            } else if (pengguna instanceof Admin admin) {
+                bukaDashboard(admin);
             }
         });
         frameUtama.setTitle("SuaraKita - Login");

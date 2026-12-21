@@ -6,6 +6,7 @@ import javax.swing.*;
 
 /** Satu pemeriksaan berjalan per layar, hanya selama layar terlihat. */
 final class PantauPemilihan {
+    static final String PERIODE_BARU = "periodeBaru";
     private record Tampilan(Pemilihan.Status status, Pemilihan.Mode mode, LocalDateTime mulai,
                             LocalDateTime selesai, int durasi, boolean resmi) {
         Tampilan(Pemilihan p) {
@@ -39,7 +40,12 @@ final class PantauPemilihan {
             new SwingWorker<Bacaan, Void>() {
                 protected Bacaan doInBackground() {
                     return KoneksiDatabase.jalankan(db -> {
-                        var p = new PemilihanDAO(db).cari(id).orElseThrow();
+                        var dao = new PemilihanDAO(db);
+                        var p = dao.cari(id).orElseThrow();
+                        if (auth == null && p.isHasilDirilis()) {
+                            int terbaru = dao.terbaru();
+                            if (terbaru > id) p = dao.cari(terbaru).orElseThrow();
+                        }
                         boolean aktif = pemilih == null || new KodeAksesDAO(db)
                                 .cariAktif(pemilih.getIdPengguna(), id)
                                 .map(k -> k.id() == kode).orElse(false);
@@ -59,6 +65,10 @@ final class PantauPemilihan {
                     } catch (ExecutionException ex) {
                         // Gangguan koneksi bukan tanda sesi berakhir. Coba lagi pada tick berikut.
                         System.err.println("Gagal memeriksa pemilihan: " + ex.getCause());
+                        return;
+                    }
+                    if (hasil.pemilihan().getIdPemilihan() != id) {
+                        layar.firePropertyChange(PERIODE_BARU, id, hasil.pemilihan().getIdPemilihan());
                         return;
                     }
                     if (!jadwal.terapkan(lama, hasil.pemilihan())) return;

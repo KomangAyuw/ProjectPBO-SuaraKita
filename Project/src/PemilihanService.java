@@ -53,6 +53,26 @@ public class PemilihanService implements PenjadwalPemilihan {
                 new PemilihanDAO(db).cari(id).map(Pemilihan::isHasilDirilis).orElse(false));
     }
 
+    public int buatPemilihanBaru(int id, String nama, String periode, LocalDateTime mulai,
+                                 LocalDateTime selesai, int durasi) {
+        wajibAdmin(id);
+        if (nama == null || nama.isBlank() || nama.strip().length() > 150)
+            throw new IllegalArgumentException("Isi nama pemilihan, maksimal 150 karakter.");
+        if (periode == null || periode.isBlank() || periode.strip().length() > 20)
+            throw new IllegalArgumentException("Isi periode, maksimal 20 karakter.");
+        if (mulai == null || !mulai.isAfter(LocalDateTime.now()) || mulai.getYear() > 9999)
+            throw new IllegalArgumentException("Pilih waktu mulai mendatang untuk persiapan kandidat.");
+        if (selesai == null || !selesai.isAfter(mulai) || selesai.getYear() > 9999)
+            throw new IllegalArgumentException("Waktu selesai harus setelah waktu mulai.");
+        if (durasi <= 0) throw new IllegalArgumentException("Durasi harus lebih dari 0 detik.");
+        Pemilihan baru = new Pemilihan(nama.strip(), periode.strip(), mulai, selesai, durasi);
+        return KoneksiDatabase.jalankan(db -> {
+            int idBaru = new PemilihanDAO(db).tambahSetelahRilis(id, baru);
+            new HakPilihDAO(db).salinDaftarPemilih(id, idBaru);
+            return idBaru;
+        });
+    }
+
     public void aturJadwal(int id, LocalDateTime mulai, LocalDateTime selesai) {
         wajibAdmin(id);
         aturJadwal(id, mulai, selesai, cariPemilihan(id).getDurasiMemilih());

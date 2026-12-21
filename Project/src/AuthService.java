@@ -17,6 +17,14 @@ public class AuthService {
     }
 
     public Pengguna getPenggunaAktif() { return penggunaAktif; }
+
+    AuthService pindahPemilihan(int idBaru) {
+        AuthService baru = new AuthService(jadwal, idBaru);
+        if (penggunaAktif instanceof Admin) baru.penggunaAktif = penggunaAktif;
+        logout();
+        if (baru.penggunaAktif != null) jadwal.masukAdmin(baru);
+        return baru;
+    }
     public String getPesanTerakhir() { return pesanTerakhir; }
     public long batasSesi() { return batas; }
     int idKodeSesi() { return idKode; }

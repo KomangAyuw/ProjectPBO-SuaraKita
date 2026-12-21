@@ -5,6 +5,8 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 
 public class AdminDashboardFrame extends JPanel {
+
+    // #region Inisialisasi dashboard dan sesi admin
     private final Admin admin;
     private final AuthService auth;
     private final PemilihanService jadwal;
@@ -38,7 +40,7 @@ public class AdminDashboardFrame extends JPanel {
         header.setPreferredSize(new Dimension(0, 56));
         header.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0,0,1,0,GARIS),
                 BorderFactory.createEmptyBorder(0,24,0,24)));
-        header.add(teks(pemilihan().getNamaPemilihan(), 14, NAVY, true));
+        header.add(teks(pemilihan().getNamaPemilihan() + " · " + pemilihan().getPeriode(), 14, NAVY, true));
         JButton logout = ikon(tombolPutih("Keluar", () -> {
             auth.logout();
             if (keluar != null) keluar.run();
@@ -59,6 +61,10 @@ public class AdminDashboardFrame extends JPanel {
             HIJAU = new Color(0x147C47), MINT = new Color(0xDCFCE7), EMAS = new Color(0xFFCB35);
     private final JPanel menu = panel(new GridLayout(0,1,0,5));
 
+    private static final Font IKON = new Font("Segoe MDL2 Assets",Font.PLAIN,15);
+    // #endregion
+
+    // #region Sidebar dan navigasi halaman
     private void tambahSidebar() {
         JPanel side = new JPanel(new BorderLayout());
         side.setBackground(NAVY);
@@ -113,117 +119,6 @@ public class AdminDashboardFrame extends JPanel {
         menu.repaint();
     }
 
-    private static final Font IKON = new Font("Segoe MDL2 Assets",Font.PLAIN,15);
-
-    private JButton ikon(JButton b, char kode) {
-        if (!IKON.canDisplay(kode)) return b;
-        b.setIconTextGap(9);
-        b.setIcon(new Icon() {
-            public int getIconWidth() { return 16; }
-            public int getIconHeight() { return 16; }
-            public void paintIcon(Component c, Graphics g, int x, int y) {
-                Graphics2D gg = (Graphics2D)g.create();
-                gg.setFont(IKON);
-                gg.setColor(c.getForeground());
-                gg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                gg.drawString(String.valueOf(kode),x,y+14);
-                gg.dispose();
-            }
-        });
-        return b;
-    }
-
-    private Pemilihan pemilihan() { return jadwal.cariPemilihan(id); }
-
-    private static Font font(int size, boolean bold) {
-        return new Font("Segoe UI", bold ? Font.BOLD : Font.PLAIN, size);
-    }
-
-    private static JLabel teks(String label, int size, Color warna, boolean bold) {
-        return Theme.label(label,font(size,bold),warna);
-    }
-
-    private static JPanel panel(LayoutManager layout) {
-        JPanel p = new JPanel(layout);
-        p.setOpaque(false);
-        return p;
-    }
-
-    private static JPanel kartu(Color bg, Color garis, int pad) {
-        JPanel p = new Theme.PanelBulat(20,bg,garis);
-        p.setLayout(new BorderLayout(10,12));
-        p.setBorder(BorderFactory.createEmptyBorder(pad,pad,pad,pad));
-        return p;
-    }
-
-    private static JPanel baris(JComponent... item) {
-        JPanel p = panel(new GridBagLayout());
-        for (var c : item) {
-            if (p.getComponentCount()>0) p.add(Box.createHorizontalStrut(9));
-            p.add(c);
-        }
-        return p;
-    }
-
-    private static JLabel badge(String nilai, Color bg, Color fg) {
-        JLabel l = new JLabel(nilai) {
-            protected void paintComponent(Graphics g) {
-                Graphics2D gg = (Graphics2D)g.create();
-                gg.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-                gg.setColor(bg);
-                gg.fillRoundRect(0,0,getWidth(),getHeight(),getHeight(),getHeight());
-                gg.dispose();
-                super.paintComponent(g);
-            }
-        };
-        l.setBorder(BorderFactory.createEmptyBorder(3,10,4,10));
-        l.setFont(font(11,true));
-        l.setForeground(fg);
-        return l;
-    }
-
-    private void aksi(Runnable aksi) {
-        try { aksi.run(); }
-        catch (IllegalStateException e) { pesan(e.getMessage()); }
-    }
-
-    private JButton tombol(String label, Color bg, Color fg, Runnable aksi) {
-        boolean putih = bg.equals(Color.WHITE);
-        JButton b = new Theme.TombolBulat(label,bg,putih ? LATAR : bg.darker(),fg,putih ? GARIS : null,12);
-        b.setBorder(BorderFactory.createEmptyBorder(8,13,9,13));
-        b.setFont(font(12,true));
-        if (aksi != null) b.addActionListener(e -> aksi(aksi));
-        return b;
-    }
-
-    private JButton tombol(String label, Runnable aksi) { return tombol(label,BIRU,Color.WHITE,aksi); }
-    private JButton tombolPutih(String label, Runnable aksi) { return tombol(label,Color.WHITE,NAVY,aksi); }
-    private void pesan(String teks) { JOptionPane.showMessageDialog(this,teks); }
-
-    private static JPanel kolom() {
-        JPanel p = panel(null);
-        p.setLayout(new BoxLayout(p,BoxLayout.Y_AXIS));
-        return p;
-    }
-
-    private static void susun(JPanel p, JComponent c, int tinggi) {
-        c.setAlignmentX(LEFT_ALIGNMENT);
-        c.setMaximumSize(new Dimension(Integer.MAX_VALUE,tinggi));
-        c.setPreferredSize(new Dimension(0,tinggi));
-        p.add(c);
-        p.add(Box.createVerticalStrut(8));
-    }
-
-    private static JScrollPane gulir(JComponent c) {
-        JScrollPane pane = new JScrollPane(c);
-        pane.setBorder(null);
-        pane.setOpaque(false);
-        pane.getViewport().setOpaque(false);
-        pane.getVerticalScrollBar().setUnitIncrement(20);
-        pane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        return pane;
-    }
-
     private void tampil(String nama) {
         String judul = switch(nama) {
             case "Anggota" -> "Data anggota himpunan";
@@ -245,6 +140,7 @@ public class AdminDashboardFrame extends JPanel {
         isi.setBorder(BorderFactory.createEmptyBorder(23,24,18,24));
         JPanel atas = panel(new BorderLayout());
         atas.add(teks(judul,21,NAVY,true));
+        // Tombol rilis hanya tersedia di halaman hasil pemilihan.
         if (nama.equals("Hasil pemilihan")) {
             JButton rilis = tombol("Rilis hasil", () -> {
                 if (konfirmasi("Publikasikan hasil kepada anggota?")) {
@@ -260,31 +156,25 @@ public class AdminDashboardFrame extends JPanel {
         isi.revalidate();
         isi.repaint();
     }
+    // #endregion
 
-    private java.util.List<Anggota> daftarAnggota() { return auth.getDaftarAnggota(); }
+    // #region Status pemilihan dan izin pengelolaan
+    private Pemilihan pemilihan() { return jadwal.cariPemilihan(id); }
 
-    private JPanel angka(String label, Object nilai, Color warna) {
-        JPanel p = kartu(Color.WHITE,GARIS,16);
-        p.setLayout(new GridLayout(2,1));
-        p.add(teks(label,12,ABU,false));
-        p.add(teks(nilai.toString(),28,warna,true));
-        return p;
+    private boolean belumMulai() {
+        return jadwal.getStatus(id) == Pemilihan.Status.BELUM_DIMULAI && !pemilihan().isHasilDirilis() && voting.hitungTotalSuara(id) == 0;
     }
 
-    private static JComponent progres(double persen, Color warna) {
-        return new JComponent() {
-            protected void paintComponent(Graphics g) {
-                Graphics2D gg = (Graphics2D)g.create();
-                gg.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-                gg.setColor(new Color(0xEDF0F6));
-                gg.fillRoundRect(0,0,getWidth(),10,10,10);
-                gg.setColor(warna);
-                gg.fillRoundRect(0,0,(int)Math.round(getWidth()*persen/100),10,10,10);
-                gg.dispose();
-            }
-        };
+    private boolean bisaKelolaKandidat() {
+        return belumMulai();
     }
 
+    private boolean bisaKelolaAnggota() {
+        return jadwal.getStatus(id) != Pemilihan.Status.DITUTUP && !pemilihan().isHasilDirilis();
+    }
+    // #endregion
+
+    // #region Dashboard, statistik partisipasi dan grafik
     private JPanel dashboard() {
         var h = voting.partisipasi();
         String rasio = String.format("%.1f%%",h.persentase()).replace(",0%","%").replace(".0%","%");
@@ -385,38 +275,31 @@ public class AdminDashboardFrame extends JPanel {
         return grafik;
     }
 
-    private DefaultTableModel model(String... judul) {
-        return new DefaultTableModel(judul, 0){
+    private JPanel angka(String label, Object nilai, Color warna) {
+        JPanel p = kartu(Color.WHITE,GARIS,16);
+        p.setLayout(new GridLayout(2,1));
+        p.add(teks(label,12,ABU,false));
+        p.add(teks(nilai.toString(),28,warna,true));
+        return p;
+    }
 
-            @Override
-            public boolean isCellEditable(int r, int c) {
-                return false;
+    private static JComponent progres(double persen, Color warna) {
+        return new JComponent() {
+            protected void paintComponent(Graphics g) {
+                Graphics2D gg = (Graphics2D)g.create();
+                gg.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+                gg.setColor(new Color(0xEDF0F6));
+                gg.fillRoundRect(0,0,getWidth(),10,10,10);
+                gg.setColor(warna);
+                gg.fillRoundRect(0,0,(int)Math.round(getWidth()*persen/100),10,10,10);
+                gg.dispose();
             }
         };
     }
+    // #endregion
 
-    private boolean belumMulai() {
-        return jadwal.getStatus(id) == Pemilihan.Status.BELUM_DIMULAI && !pemilihan().isHasilDirilis() && voting.hitungTotalSuara(id) == 0;
-    }
-
-    private boolean bisaKelolaKandidat() {
-        return belumMulai();
-    }
-
-    private boolean bisaKelolaAnggota() {
-        return jadwal.getStatus(id) != Pemilihan.Status.DITUTUP && !pemilihan().isHasilDirilis();
-    }
-
-    private boolean konfirmasi(String teks) {
-        return JOptionPane.showConfirmDialog(this, teks, "Konfirmasi", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
-    }
-
-    private static void input(JComponent c) {
-        c.setFont(font(13,false));
-        c.setForeground(NAVY);
-        c.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(GARIS),
-                BorderFactory.createEmptyBorder(7,10,7,10)));
-    }
+    // #region Anggota, pencarian dan pengelolaan hak pilih
+    private java.util.List<Anggota> daftarAnggota() { return auth.getDaftarAnggota(); }
 
     private JPanel anggota() {
         var semua = daftarAnggota();
@@ -442,6 +325,7 @@ public class AdminDashboardFrame extends JPanel {
         toolbar.add(baris(impor,tambah),BorderLayout.EAST);
         root.add(toolbar,BorderLayout.NORTH);
 
+        // Hanya kolom Aksi yang bisa diedit di tabel.
         DefaultTableModel m = new DefaultTableModel(new String[]{"NRA","Nama","Hak pilih","Voting","Kode","Aksi"},0) {
             public boolean isCellEditable(int row, int col) { return col==5; }
         };
@@ -485,6 +369,7 @@ public class AdminDashboardFrame extends JPanel {
             return cell;
         });
 
+        // Pencarian dan pembagian halaman memakai daftar anggota yang sama.
         JLabel info = teks("",12,ABU,false);
         JLabel nomor = badge("1",BIRU,Color.WHITE);
         JButton prev = tombolPutih("Sebelumnya", null);
@@ -526,6 +411,7 @@ public class AdminDashboardFrame extends JPanel {
             public void changedUpdate(javax.swing.event.DocumentEvent e) { halamanTabel.cari(); }
         });
         halamanTabel.cari();
+        // Tombol kode, ubah, dan hapus untuk setiap baris anggota.
         class AksiBaris extends AbstractCellEditor implements javax.swing.table.TableCellEditor, javax.swing.table.TableCellRenderer {
             private Anggota target;
             private final JButton kode = tombolPutih("Kode", () -> generateDanTampilkanKode(pilih().getNra()));
@@ -577,6 +463,42 @@ public class AdminDashboardFrame extends JPanel {
         return root;
     }
 
+    private void formAnggota(Anggota a) {
+        if (!bisaKelolaAnggota()) {
+            pesan("Data anggota tidak dapat diubah setelah pemilihan ditutup atau hasil dirilis.");
+            return;
+        }
+        if (a != null && a.isSudahMemilih()) {
+            pesan("Data anggota yang sudah memilih tidak dapat diubah.");
+            return;
+        }
+        JTextField nra = new JTextField(a == null ? "" : a.getNra());
+        JTextField nama = new JTextField(a == null ? "" : a.getNama());
+        JCheckBox hak = new JCheckBox("Berhak memilih", a == null || a.isBerhakMemilih());
+        if (JOptionPane.showConfirmDialog(this,
+                new Object[]{"NRA",
+                nra,
+                "Nama",
+                nama,
+                hak},
+                "Data anggota",
+                JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+        String r = nra.getText().trim();
+        String s = nama.getText().trim();
+        if (r.isEmpty() || s.isEmpty()) {
+            pesan("NRA dan nama wajib diisi.");
+            return;
+        }
+        for (Anggota x : daftarAnggota()) if ((a == null || x.getIdPengguna() != a.getIdPengguna()) && r.equalsIgnoreCase(x.getNra())) {
+            pesan("NRA sudah digunakan.");
+            return;
+        }
+        auth.simpanAnggota(a, r, s, hak.isSelected());
+        tampil(halaman);
+    }
+    // #endregion
+
+    // #region Impor CSV dan pratinjau anggota
     private void pilihCSV() {
         JFileChooser file = new JFileChooser();
         file.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("CSV (*.csv)", "csv"));
@@ -644,7 +566,9 @@ public class AdminDashboardFrame extends JPanel {
         }
         return null;
     }
+    // #endregion
 
+    // #region Penerbitan kode akses
     private void dialogGenerateKodeByNra() {
         String nra = JOptionPane.showInputDialog(this,
                 "Masukkan NRA anggota yang melapor untuk mencoblos:",
@@ -676,41 +600,9 @@ public class AdminDashboardFrame extends JPanel {
                 JOptionPane.INFORMATION_MESSAGE);
         tampil(halaman);
     }
+    // #endregion
 
-    private void formAnggota(Anggota a) {
-        if (!bisaKelolaAnggota()) {
-            pesan("Data anggota tidak dapat diubah setelah pemilihan ditutup atau hasil dirilis.");
-            return;
-        }
-        if (a != null && a.isSudahMemilih()) {
-            pesan("Data anggota yang sudah memilih tidak dapat diubah.");
-            return;
-        }
-        JTextField nra = new JTextField(a == null ? "" : a.getNra());
-        JTextField nama = new JTextField(a == null ? "" : a.getNama());
-        JCheckBox hak = new JCheckBox("Berhak memilih", a == null || a.isBerhakMemilih());
-        if (JOptionPane.showConfirmDialog(this,
-                new Object[]{"NRA",
-                nra,
-                "Nama",
-                nama,
-                hak},
-                "Data anggota",
-                JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
-        String r = nra.getText().trim();
-        String s = nama.getText().trim();
-        if (r.isEmpty() || s.isEmpty()) {
-            pesan("NRA dan nama wajib diisi.");
-            return;
-        }
-        for (Anggota x : daftarAnggota()) if ((a == null || x.getIdPengguna() != a.getIdPengguna()) && r.equalsIgnoreCase(x.getNra())) {
-            pesan("NRA sudah digunakan.");
-            return;
-        }
-        auth.simpanAnggota(a, r, s, hak.isSelected());
-        tampil(halaman);
-    }
-
+    // #region Kandidat, profil dan foto
     private JPanel kandidat() {
         JPanel root = panel(new BorderLayout(18,0));
         var daftar = voting.getKandidatPemilihan(id);
@@ -766,6 +658,7 @@ public class AdminDashboardFrame extends JPanel {
             susun(form,gulir(a),i==1 ? 68 : 52);
         }
         var kartuCalon = new java.util.LinkedHashMap<Kandidat,Theme.PanelBulat>();
+        // Form yang sama dipakai untuk menambah dan mengubah kandidat.
         class Editor {
             Kandidat aktif;
             void buka(Kandidat k) {
@@ -802,6 +695,7 @@ public class AdminDashboardFrame extends JPanel {
             }
         }
         Editor editor = new Editor();
+        // Kartu kandidat di sebelah kiri membuka profil pada form di sebelah kanan.
         for (var k : daftar) {
             Theme.PanelBulat card = new Theme.PanelBulat(18,Color.WHITE,GARIS);
             kartuCalon.put(k,card);
@@ -839,19 +733,22 @@ public class AdminDashboardFrame extends JPanel {
         editor.buka(daftar.isEmpty() ? null : daftar.get(0));
         return root;
     }
+    // #endregion
 
-    private JButton tombolIkon(String label, char simbol, Runnable aksi) {
-        JButton b = tombolPutih(IKON.canDisplay(simbol) ? "" : label,aksi);
-        b.setToolTipText(label);
-        b.getAccessibleContext().setAccessibleName(label);
-        b.setBorder(BorderFactory.createEmptyBorder(6,6,6,6));
-        return ikon(b,simbol);
-    }
-
+    // #region Pengaturan jadwal dan periode baru
     private JPanel pengaturan() {
         Pemilihan p = pemilihan();
         JPanel panel = kolom();
         panel.add(Box.createVerticalStrut(16));
+        if (p.isHasilDirilis()) {
+            panel.add(teks("Hasil periode " + p.getPeriode() + " sudah dirilis.", 15, NAVY, true));
+            panel.add(Box.createVerticalStrut(14));
+            JButton buat = tombol("Buat Pemilihan Baru", this::formPemilihanBaru);
+            buat.setAlignmentX(Component.LEFT_ALIGNMENT);
+            panel.add(buat);
+            panel.add(Box.createVerticalGlue());
+            return panel;
+        }
         JTextField mulai = new JTextField(p.getWaktuMulai().format(FORMAT_JADWAL));
         JTextField selesai = new JTextField(p.getWaktuSelesai().format(FORMAT_JADWAL));
         JTextField durasi = new JTextField("" + p.getDurasiMemilih());
@@ -906,6 +803,7 @@ public class AdminDashboardFrame extends JPanel {
         panel.add(Box.createVerticalStrut(24));
         panel.add(teks("Status pemilihan  ·  " + jadwal.getStatus(id).name().replace('_',' '),14,NAVY,true));
         panel.add(Box.createVerticalStrut(12));
+        // Kontrol manual untuk membuka, menutup, atau kembali ke persiapan.
         JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 8));
         bar.setOpaque(false);
         bar.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -940,6 +838,47 @@ public class AdminDashboardFrame extends JPanel {
         return panel;
     }
 
+    private void formPemilihanBaru() {
+        LocalDateTime besok = LocalDateTime.now().plusDays(1).withHour(8).withMinute(0);
+        JTextField nama = new JTextField(pemilihan().getNamaPemilihan(), 24);
+        JTextField periode = new JTextField();
+        JTextField mulai = new JTextField(besok.format(FORMAT_JADWAL));
+        JTextField selesai = new JTextField(besok.plusHours(8).format(FORMAT_JADWAL));
+        JTextField durasi = new JTextField(String.valueOf(pemilihan().getDurasiMemilih()));
+        JPanel form = new JPanel(new GridLayout(0, 2, 12, 10));
+        form.add(Theme.desc("Nama pemilihan")); form.add(nama);
+        form.add(Theme.desc("Periode")); form.add(periode);
+        form.add(Theme.desc("Mulai (dd-MM-yyyy HH:mm)")); form.add(mulai);
+        form.add(Theme.desc("Selesai (dd-MM-yyyy HH:mm)")); form.add(selesai);
+        form.add(Theme.desc("Durasi memilih (detik)")); form.add(durasi);
+        Object[] isiForm = {form, "Daftar anggota dan status blokir disalin. Semua anggota mulai dari status belum memilih.",
+                "Kandidat, kode akses, dan suara tetap tersimpan di periode sebelumnya."};
+        while (JOptionPane.showOptionDialog(this, isiForm, "Buat Pemilihan Baru",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE, null,
+                new String[]{"Buat pemilihan", "Batal"}, "Buat pemilihan") == 0) {
+            int baru;
+            try {
+                baru = jadwal.buatPemilihanBaru(id, nama.getText(), periode.getText(),
+                        LocalDateTime.parse(mulai.getText().trim(), FORMAT_JADWAL),
+                        LocalDateTime.parse(selesai.getText().trim(), FORMAT_JADWAL),
+                        Integer.parseInt(durasi.getText().trim()));
+            } catch (java.time.format.DateTimeParseException e) {
+                pesan("Gunakan tanggal yang valid dengan format dd-MM-yyyy HH:mm.");
+                continue;
+            } catch (NumberFormatException e) {
+                pesan("Isi durasi dalam detik dengan bilangan bulat.");
+                continue;
+            } catch (IllegalArgumentException e) {
+                pesan(e.getMessage());
+                continue;
+            }
+            firePropertyChange(PantauPemilihan.PERIODE_BARU, id, baru);
+            return;
+        }
+    }
+    // #endregion
+
+    // #region Hasil pemilihan dan perolehan suara
     private JPanel hasil() {
         var data = voting.getHasil(admin,id);
         var h = voting.partisipasi();
@@ -984,4 +923,143 @@ public class AdminDashboardFrame extends JPanel {
         susun(root,box,60+Math.max(1,data.size())*80);
         return root;
     }
+    // #endregion
+
+    // #region Komponen tampilan, tombol dan dialog
+    private JButton ikon(JButton b, char kode) {
+        if (!IKON.canDisplay(kode)) return b;
+        b.setIconTextGap(9);
+        b.setIcon(new Icon() {
+            public int getIconWidth() { return 16; }
+            public int getIconHeight() { return 16; }
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                Graphics2D gg = (Graphics2D)g.create();
+                gg.setFont(IKON);
+                gg.setColor(c.getForeground());
+                gg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                gg.drawString(String.valueOf(kode),x,y+14);
+                gg.dispose();
+            }
+        });
+        return b;
+    }
+
+    private static Font font(int size, boolean bold) {
+        return new Font("Segoe UI", bold ? Font.BOLD : Font.PLAIN, size);
+    }
+
+    private static JLabel teks(String label, int size, Color warna, boolean bold) {
+        return Theme.label(label,font(size,bold),warna);
+    }
+
+    private static JPanel panel(LayoutManager layout) {
+        JPanel p = new JPanel(layout);
+        p.setOpaque(false);
+        return p;
+    }
+
+    private static JPanel kartu(Color bg, Color garis, int pad) {
+        JPanel p = new Theme.PanelBulat(20,bg,garis);
+        p.setLayout(new BorderLayout(10,12));
+        p.setBorder(BorderFactory.createEmptyBorder(pad,pad,pad,pad));
+        return p;
+    }
+
+    private static JPanel baris(JComponent... item) {
+        JPanel p = panel(new GridBagLayout());
+        for (var c : item) {
+            if (p.getComponentCount()>0) p.add(Box.createHorizontalStrut(9));
+            p.add(c);
+        }
+        return p;
+    }
+
+    private static JLabel badge(String nilai, Color bg, Color fg) {
+        JLabel l = new JLabel(nilai) {
+            protected void paintComponent(Graphics g) {
+                Graphics2D gg = (Graphics2D)g.create();
+                gg.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+                gg.setColor(bg);
+                gg.fillRoundRect(0,0,getWidth(),getHeight(),getHeight(),getHeight());
+                gg.dispose();
+                super.paintComponent(g);
+            }
+        };
+        l.setBorder(BorderFactory.createEmptyBorder(3,10,4,10));
+        l.setFont(font(11,true));
+        l.setForeground(fg);
+        return l;
+    }
+
+    private void aksi(Runnable aksi) {
+        try { aksi.run(); }
+        catch (IllegalStateException e) { pesan(e.getMessage()); }
+    }
+
+    private JButton tombol(String label, Color bg, Color fg, Runnable aksi) {
+        boolean putih = bg.equals(Color.WHITE);
+        JButton b = new Theme.TombolBulat(label,bg,putih ? LATAR : bg.darker(),fg,putih ? GARIS : null,12);
+        b.setBorder(BorderFactory.createEmptyBorder(8,13,9,13));
+        b.setFont(font(12,true));
+        if (aksi != null) b.addActionListener(e -> aksi(aksi));
+        return b;
+    }
+
+    private JButton tombol(String label, Runnable aksi) { return tombol(label,BIRU,Color.WHITE,aksi); }
+    private JButton tombolPutih(String label, Runnable aksi) { return tombol(label,Color.WHITE,NAVY,aksi); }
+    private void pesan(String teks) { JOptionPane.showMessageDialog(this,teks); }
+
+    private static JPanel kolom() {
+        JPanel p = panel(null);
+        p.setLayout(new BoxLayout(p,BoxLayout.Y_AXIS));
+        return p;
+    }
+
+    private static void susun(JPanel p, JComponent c, int tinggi) {
+        c.setAlignmentX(LEFT_ALIGNMENT);
+        c.setMaximumSize(new Dimension(Integer.MAX_VALUE,tinggi));
+        c.setPreferredSize(new Dimension(0,tinggi));
+        p.add(c);
+        p.add(Box.createVerticalStrut(8));
+    }
+
+    private static JScrollPane gulir(JComponent c) {
+        JScrollPane pane = new JScrollPane(c);
+        pane.setBorder(null);
+        pane.setOpaque(false);
+        pane.getViewport().setOpaque(false);
+        pane.getVerticalScrollBar().setUnitIncrement(20);
+        pane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        return pane;
+    }
+
+    private DefaultTableModel model(String... judul) {
+        return new DefaultTableModel(judul, 0){
+
+            @Override
+            public boolean isCellEditable(int r, int c) {
+                return false;
+            }
+        };
+    }
+
+    private boolean konfirmasi(String teks) {
+        return JOptionPane.showConfirmDialog(this, teks, "Konfirmasi", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION;
+    }
+
+    private static void input(JComponent c) {
+        c.setFont(font(13,false));
+        c.setForeground(NAVY);
+        c.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(GARIS),
+                BorderFactory.createEmptyBorder(7,10,7,10)));
+    }
+
+    private JButton tombolIkon(String label, char simbol, Runnable aksi) {
+        JButton b = tombolPutih(IKON.canDisplay(simbol) ? "" : label,aksi);
+        b.setToolTipText(label);
+        b.getAccessibleContext().setAccessibleName(label);
+        b.setBorder(BorderFactory.createEmptyBorder(6,6,6,6));
+        return ikon(b,simbol);
+    }
+    // #endregion
 }
