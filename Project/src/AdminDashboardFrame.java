@@ -829,6 +829,7 @@ public class AdminDashboardFrame extends JPanel {
             persiapan.setEnabled(belumAdaSuara);
             if (!belumAdaSuara) persiapan.setToolTipText("Tidak dapat dikembalikan karena suara sudah masuk.");
             bar.add(persiapan);
+            bar.add(tombol("Buat Pemilihan Baru", this::formPemilihanBaru));
         }
         bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, bar.getPreferredSize().height));
         panel.add(bar);
@@ -867,6 +868,9 @@ public class AdminDashboardFrame extends JPanel {
                 pesan("Isi durasi dalam detik dengan bilangan bulat.");
                 continue;
             } catch (IllegalArgumentException e) {
+                pesan(e.getMessage());
+                continue;
+            } catch (IllegalStateException e) {
                 pesan(e.getMessage());
                 continue;
             }

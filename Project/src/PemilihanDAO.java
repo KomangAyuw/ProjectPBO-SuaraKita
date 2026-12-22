@@ -16,15 +16,15 @@ public final class PemilihanDAO {
         }
     }
 
-    public int tambahSetelahRilis(int sebelumnya, Pemilihan baru) throws SQLException {
+    public int tambahSetelahDitutup(int sebelumnya, Pemilihan baru) throws SQLException {
         if (db.getAutoCommit()) throw new SQLException("Operasi ini memerlukan transaksi aktif.");
         // Dua admin yang mengirim formulir bersamaan harus memeriksa periode yang sama.
         try (var ps = db.prepareStatement(
-                "SELECT status, hasil_dirilis FROM pemilihan WHERE id_pemilihan=? FOR UPDATE")) {
+                "SELECT status FROM pemilihan WHERE id_pemilihan=? FOR UPDATE")) {
             ps.setInt(1, sebelumnya);
             try (var r = ps.executeQuery()) {
-                if (!r.next() || !"ditutup".equals(r.getString(1)) || !r.getBoolean(2))
-                    throw new IllegalStateException("Rilis hasil pemilihan sebelumnya terlebih dahulu.");
+                if (!r.next() || !"ditutup".equals(r.getString(1)))
+                    throw new IllegalStateException("Tutup pemilihan sebelumnya terlebih dahulu.");
             }
         }
         try (var ps = db.prepareStatement(

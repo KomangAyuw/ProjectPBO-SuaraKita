@@ -67,7 +67,7 @@ public class PemilihanService implements PenjadwalPemilihan {
         if (durasi <= 0) throw new IllegalArgumentException("Durasi harus lebih dari 0 detik.");
         Pemilihan baru = new Pemilihan(nama.strip(), periode.strip(), mulai, selesai, durasi);
         return KoneksiDatabase.jalankan(db -> {
-            int idBaru = new PemilihanDAO(db).tambahSetelahRilis(id, baru);
+            int idBaru = new PemilihanDAO(db).tambahSetelahDitutup(id, baru);
             new HakPilihDAO(db).salinDaftarPemilih(id, idBaru);
             return idBaru;
         });
