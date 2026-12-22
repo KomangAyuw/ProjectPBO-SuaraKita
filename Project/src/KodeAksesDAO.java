@@ -97,12 +97,15 @@ public final class KodeAksesDAO {
         // Kunci pemilihan sebelum hak pilih, sama seperti transaksi voting.
         try (var ps = db.prepareStatement("""
                 SELECT id_pemilihan FROM pemilihan WHERE id_pemilihan=? AND hasil_dirilis=0
-                AND status<>'ditutup' AND (mode_status='manual' OR CURRENT_TIMESTAMP<waktu_selesai)
+                AND status='dibuka'
+                AND (mode_status='manual' OR
+                     (CURRENT_TIMESTAMP>=waktu_mulai AND CURRENT_TIMESTAMP<waktu_selesai))
                 FOR UPDATE
                 """)) {
             ps.setInt(1, pemilihan);
             try (var r = ps.executeQuery()) {
-                if (!r.next()) throw new SQLException("Pemilihan sudah ditutup.");
+                if (!r.next())
+                    throw new IllegalStateException("Kode akses hanya dapat dibuat saat pemilihan dibuka.");
             }
         }
         try (PreparedStatement ps = db.prepareStatement("""

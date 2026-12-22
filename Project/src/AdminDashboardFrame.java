@@ -170,6 +170,10 @@ public class AdminDashboardFrame extends JPanel {
     private boolean bisaKelolaAnggota() {
         return jadwal.getStatus(id) != Pemilihan.Status.DITUTUP && !pemilihan().isHasilDirilis();
     }
+
+    private boolean bisaGenerateKode() {
+        return jadwal.getStatus(id) == Pemilihan.Status.DIBUKA && !pemilihan().isHasilDirilis();
+    }
     // #endregion
 
     // #region Dashboard, statistik partisipasi dan grafik
@@ -207,7 +211,8 @@ public class AdminDashboardFrame extends JPanel {
         JPanel tindakan = panel(new GridLayout(1,2,6,0));
         tindakan.add(tombolPutih("Atur jadwal", () -> tampil("Pengaturan")));
         JButton buatKode = tombol("Buat kode",this::dialogGenerateKodeByNra);
-        buatKode.setEnabled(bisaKelolaAnggota());
+        buatKode.setEnabled(bisaGenerateKode());
+        if (!buatKode.isEnabled()) buatKode.setToolTipText("Kode hanya dapat dibuat saat pemilihan dibuka.");
         tindakan.add(buatKode);
         status.add(tindakan,BorderLayout.SOUTH);
         JPanel grafik = grafikAdmin();
@@ -436,7 +441,9 @@ public class AdminDashboardFrame extends JPanel {
             }
             private JPanel buat(Anggota a) {
                 boolean boleh = bisaKelolaAnggota() && !a.isSudahMemilih();
-                kode.setEnabled(boleh && a.isBerhakMemilih());
+                boolean pemilihanDibuka = bisaGenerateKode();
+                kode.setEnabled(pemilihanDibuka && boleh && a.isBerhakMemilih());
+                kode.setToolTipText(pemilihanDibuka ? null : "Kode hanya dapat dibuat saat pemilihan dibuka.");
                 edit.setEnabled(boleh);
                 hapus.setEnabled(boleh);
                 return aksi;
@@ -577,7 +584,13 @@ public class AdminDashboardFrame extends JPanel {
     }
 
     private void generateDanTampilkanKode(String nra) {
-        KodeAkses ka = auth.generateKodeAkses(admin, nra);
+        KodeAkses ka;
+        try {
+            ka = auth.generateKodeAkses(admin, nra);
+        } catch (IllegalStateException e) {
+            pesan(e.getMessage());
+            return;
+        }
         if (ka == null) {
             pesan(auth.getPesanTerakhir());
             return;

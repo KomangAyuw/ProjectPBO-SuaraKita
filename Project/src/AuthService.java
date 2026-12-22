@@ -111,8 +111,8 @@ public class AuthService {
         wajibAdmin();
         if (admin != penggunaAktif) throw new IllegalStateException("Sesi admin tidak sesuai.");
         jadwal.perbaruiStatusPemilihan(id);
-        if (jadwal.getStatus(id) == Pemilihan.Status.DITUTUP || jadwal.cariPemilihan(id).isHasilDirilis()) {
-            pesanTerakhir = "Pemilihan sudah ditutup. Kode tidak dapat diterbitkan.";
+        if (jadwal.getStatus(id) != Pemilihan.Status.DIBUKA || jadwal.cariPemilihan(id).isHasilDirilis()) {
+            pesanTerakhir = "Kode akses hanya dapat dibuat saat pemilihan dibuka.";
             return null;
         }
         Anggota a = cariAnggotaByNra(nra);
